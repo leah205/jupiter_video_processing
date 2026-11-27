@@ -8,6 +8,14 @@ extern "C"
 
 using nlohmann::json;
 
+/**
+ * @brief gets configuration for sharpening
+ *
+ * Creates json object with configuration (levels and amplitude) used to run sharpening
+ *
+ * @return json
+ */
+
 json WaveletSharpener::get_sharpening_config() const
 {
     json levels_config;
@@ -20,8 +28,6 @@ json WaveletSharpener::get_sharpening_config() const
     json json_config = {{"method", config.method}, {"sharpening levels", levels_config}};
     return json_config;
 }
-
-static void showDetailMap(const cv::Mat &input, const cv::Mat &output);
 
 /**
  * @brief performs wavelet sharpening
@@ -112,25 +118,3 @@ void WaveletSharpener::addLevelSharpening(const int level, const double amplific
     }
     config.level_sharpenings[level] = amplification;
 };
-
-const SharpeningConfig &WaveletSharpener::getSharpenConfig() const
-{
-    return config;
-};
-
-void showDetailMap(const cv::Mat &input, const cv::Mat &output)
-{
-    cv::Mat effect, effectColor;
-    cv::subtract(output, input, effect);
-    double maxAbs;
-    cv::minMaxLoc(effect, nullptr, &maxAbs);
-    maxAbs = std::max(maxAbs, 1e-9);
-
-    // Map [-maxAbs, +maxAbs] to [0, 255], with zero at 127/128.
-    effect.convertTo(effect, CV_8U, 127.5 / maxAbs, 127.5);
-
-    cv::applyColorMap(effect, effectColor, cv::COLORMAP_JET);
-
-    // cv::imshow("Sharpening effect", effectColor);
-    // cv::waitKey(0);
-}

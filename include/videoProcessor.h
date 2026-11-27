@@ -75,7 +75,7 @@ public:
 
     std::vector<frameInfo> readFrames(const std::string input_path) const;
 
-    void processVideo(const std::string_view input_path, const std::string_view output_path);
+    void processVideo(const std::string_view input_path, const std::string_view output_path, std::string filter);
 
     cv::Mat stackFrames(const std::vector<frameInfo> &frames) const;
 

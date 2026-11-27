@@ -34,8 +34,6 @@ public:
 
     cv::Mat runSharpening(const cv::Mat &image) const;
 
-    const SharpeningConfig &getSharpenConfig() const;
-
     void addLevelSharpening(const int level, const double amplification);
     json get_sharpening_config() const;
 };

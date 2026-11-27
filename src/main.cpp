@@ -139,10 +139,10 @@ int main()
 
         try
         {
-            std::string filter = get_filter(filepaths[i]);
+            std::string filter = get_filter(filepaths[i], filters);
             if ((std::find(filters.begin(), filters.end(), filter) != filters.end()))
             {
-                processor.processVideo(filepaths[i], output_dir);
+                processor.processVideo(filepaths[i], output_dir, filter);
             }
             // PLOG_INFO << "processed " << filepaths[i];
         }

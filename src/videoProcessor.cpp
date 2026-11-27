@@ -127,16 +127,13 @@ std::vector<frameInfo> VideoProcessor::readFrames(const std::string input_path) 
  * @param output_path
  */
 
-void VideoProcessor::processVideo(const std::string_view input_path, const std::string_view output_path)
+void VideoProcessor::processVideo(const std::string_view input_path, const std::string_view output_path, std::string filter)
 {
     std::size_t pos = input_path.find_last_of('/');
     std::string_view filename = input_path.substr(pos + 1);
     cv::Mat sharpened_frame{};
-    std::string filter = get_filter(input_path);
     std::vector<frameInfo>
         frames = readFrames(std::string{input_path});
-    // cv::imshow("first frame unprocessed", frames[0].frame);
-    // cv::waitKey(0);
     if (!frames.size())
     {
         throw std::runtime_error("frames vector is empty for: " + std::string{filename});
@@ -206,10 +203,7 @@ void VideoProcessor::setSharpening(const SharpeningMap &sharpen_map, const std::
 
     for (const auto &filter : filters)
     {
-        // if ((std::find(m_filters.begin(), m_filters.end(), filter) == m_filters.end()))
-        // {
-        //     throw std::runtime_error("failed to add configuration for invalid filter: " + filter);
-        // }
+
         WaveletSharpener sharpener;
 
         for (const auto &[level, amp] : sharpen_map)
@@ -251,11 +245,26 @@ void VideoProcessor::setStackPercentage(float percentage, std::vector<std::strin
     }
 }
 
+/**
+ * @brief sets filters to process
+ *
+ * @param filters
+ */
 void VideoProcessor::setFilters(const std::vector<std::string> &filters)
 {
     m_filters = filters;
 }
 
+/**
+ * @brief saves output
+ *
+ * saves generated png files along with json with sharpening configuration to the output directory.
+ *
+ * @param metadata
+ * @param frame
+ * @param sharpened_frame
+ * @param output
+ */
 void VideoProcessor::saveOutput(const json metadata, const cv::Mat &frame, const cv::Mat &sharpened_frame, const std::string_view output) const
 {
     std::string date_prefix = metadata["date_prefix"].get<std::string>();
@@ -275,6 +284,12 @@ void VideoProcessor::saveOutput(const json metadata, const cv::Mat &frame, const
     std::ofstream metadata_file(output_path + "/" + prefix + ".json");
     metadata_file << metadata.dump(4);
 };
+
+/**
+ * @brief
+ *
+ * @return std::vector<std::string>
+ */
 
 std::vector<std::string> VideoProcessor::getFilters(void) const
 {

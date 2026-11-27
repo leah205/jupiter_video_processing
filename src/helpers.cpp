@@ -36,34 +36,13 @@ std::vector<std::string> get_avi_files(fs::path input_dir)
     return filepaths;
 }
 
-/**
- * @brief print information on cv::Mat object
+/** @brief Get the planet mask object
+ *Creates planet mask based on otsu intensity threshold which dynamically finds threshold
+ *between pixel intensity peaks
  *
- * @param frame
+ *@param frame 8 -bit one channel cv::Mat
+ *@param mask binary mask indicating whether pixel falls on planet
  */
-
-void get_array_info(const cv::Mat frame)
-{
-    // 320
-    std::cout << "rows: " << frame.rows << std::endl;
-    // 320
-    std::cout << "cols: " << frame.cols << std::endl;
-    std::cout << "channels: " << frame.channels() << std::endl;
-    // CV_8U (char) - 0
-    std::cout << "data type: " << frame.type() << std::endl;
-    std::cout << "depth: " << frame.depth() << std::endl;
-}
-
-/**
- * @brief Get the planet mask object
- *
- * Creates planet mask based on otsu intensity threshold which dynamically finds threshold
- * between pixel intensity peaks
- *
- * @param frame 8-bit one channel cv::Mat
- * @param mask binary mask indicating whether pixel falls on planet
- */
-int first = 1;
 
 cv::Mat get_planet_mask(const cv::Mat frame)
 {
@@ -73,6 +52,7 @@ cv::Mat get_planet_mask(const cv::Mat frame)
     cv::GaussianBlur(frame, blurred, cv::Size(3, 3), 0);
 
     cv::threshold(blurred, otsu_mask, 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU);
+    otsu_mask.convertTo(otsu_mask, CV_8U);
 
     return otsu_mask;
 };
@@ -158,14 +138,26 @@ void subtract_background_signal(cv::Mat &frame)
 
     cv::Mat planet_mask = get_planet_mask(frame);
     cv::Mat background_mask;
+
     cv::bitwise_not(planet_mask, background_mask);
+
+    std::cout << "hello" << std::endl;
     double background_signal = cv::mean(frame, background_mask)[0];
+    std::cout << "world" << std::endl;
     cv::subtract(frame, background_signal, frame);
 }
 
-std::string get_filter(const std::string_view filename)
+/**
+ * @brief Get the filter object
+ *
+ * Extracts filter string from filename
+ *
+ * @param filename
+ * @param filters
+ * @return std::string
+ */
+std::string get_filter(const std::string_view filename, std::vector<std::string> filters)
 {
-    const std::vector<std::string> filters = {"620CH4", "647NH3", "656HIA", "632OI", "685NIR", "550GRN", "450BLU", "889CH4"};
 
     for (int i = 0; i < filters.size(); i++)
     {
