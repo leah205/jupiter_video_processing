@@ -140,9 +140,9 @@ void VideoProcessor::processVideo(const std::string_view input_path, const std::
     }
 
     int stacked_frames_num;
-    float stack_perc = (select_config.count(filter)) ? select_config[filter] : select_config["default"];
-    std::cout << "count" << select_config["default"] << std::endl;
-    const WaveletSharpener &sharpener = (filter_sharpen_config.count(filter)) ? filter_sharpen_config[filter] : filter_sharpen_config["default"];
+    float stack_perc = (m_config.select_config.count(filter)) ? m_config.select_config[filter] : m_config.select_config["default"];
+    std::cout << "count" << m_config.select_config["default"] << std::endl;
+    const WaveletSharpener &sharpener = (m_config.filter_sharpeners.count(filter)) ? m_config.filter_sharpeners.at(filter) : m_config.filter_sharpeners.at("default");
     stacked_frames_num = ceil(stack_perc * frames.size());
     std::cout << "selecting " + std::to_string(stack_perc) + " of frames" << std::endl;
     std::vector<frameInfo> selected_frames = ::selectFrames(quality_scorer, frames, stacked_frames_num);
@@ -158,101 +158,13 @@ void VideoProcessor::processVideo(const std::string_view input_path, const std::
         {
             {"orig_frames", frames.size()}, {"stacked_frames", stacked_frames_num}, {"stack_perc", stack_perc}, {"filter", filter}, {"date_prefix", filename.substr(0, filename.find("-Jupiter"))}};
 
-    if (run_sharpening)
+    if (m_config.run_sharpening)
     {
         metadata["sharpen_config"] = sharpener.get_sharpening_config();
         sharpened_frame = sharpener.runSharpening(stacked_frame);
     }
 
     saveOutput(metadata, stacked_frame, sharpened_frame, output_path);
-}
-
-/**
- * @brief sets variable to determine whether pipeline sharpens image
- *
- * @param run
- */
-
-void VideoProcessor::setRunSharpening(bool run)
-{
-    run_sharpening = run;
-}
-
-/**
- * @brief Set the Sharpening Level object
- *
- * configure a set of amplification, one for each spatial scale (decomposition level)
- * to enhance the contrast of(sharpen) the output image
- *
- * @param level
- * @param amplification
- * @param filters
- */
-void VideoProcessor::setSharpening(const SharpeningMap &sharpen_map, const std::vector<std::string> &filters)
-{
-
-    if (!filters.size())
-    {
-        WaveletSharpener sharpener;
-        for (const auto &[level, amp] : sharpen_map)
-        {
-            sharpener.addLevelSharpening(level, amp);
-        }
-        filter_sharpen_config["default"] = sharpener;
-    }
-
-    for (const auto &filter : filters)
-    {
-
-        WaveletSharpener sharpener;
-
-        for (const auto &[level, amp] : sharpen_map)
-        {
-            sharpener.addLevelSharpening(level, amp);
-        }
-        filter_sharpen_config[filter] = sharpener;
-    }
-};
-
-void VideoProcessor::setSharpening(SharpenPreset configType, const std::vector<std::string> &filters)
-{
-    const auto &sharpen_map = sharpen_configs[static_cast<int>(configType)];
-    setSharpening(sharpen_map, filters);
-}
-
-void VideoProcessor::setStackPercentage(float percentage)
-{
-    select_config["default"] = percentage;
-}
-
-/**
- * @brief configures amount of frames to stack for individual filter
- *
- * @param percentage between 0 and 1
- * @param filter string wavelength
- */
-
-void VideoProcessor::setStackPercentage(float percentage, std::vector<std::string> filters)
-{
-    std::cout << "hellloooooo" << std::endl;
-    for (auto &filter : filters)
-    {
-        if ((std::find(m_filters.begin(), m_filters.end(), filter) == m_filters.end()))
-        {
-            throw std::runtime_error("failed to add configuration for invalid filter: " + filter);
-        }
-        select_config[filter] = percentage;
-    }
-}
-
-/**
- * @brief sets filters to process
- *
- * @param filters
- */
-void VideoProcessor::setFilters(const std::vector<std::string> &filters)
-{
-    m_filters = filters;
 }
 
 /**
@@ -293,5 +205,5 @@ void VideoProcessor::saveOutput(const json metadata, const cv::Mat &frame, const
 
 std::vector<std::string> VideoProcessor::getFilters(void) const
 {
-    return m_filters;
+    return m_config.filters;
 }

@@ -8,6 +8,21 @@ extern "C"
 
 using nlohmann::json;
 
+WaveletSharpener::WaveletSharpener(SharpeningConfig config_input) : config{config_input}
+{
+    validate_sharpening();
+};
+void WaveletSharpener::validate_sharpening()
+{
+    for (const auto &[level, amp] : config.level_sharpenings)
+    {
+        if (level > config.decomp_levels)
+        {
+            throw std::runtime_error(std::string{level} + " is greater than maximum decomposition levels " + std::string{config.decomp_levels});
+        }
+    }
+};
+
 /**
  * @brief gets configuration for sharpening
  *
@@ -96,25 +111,25 @@ cv::Mat WaveletSharpener::runSharpening(const cv::Mat &image) const
     return result;
 }
 
-/**
- * @brief adds wavelet layer and corresponding amplification factor for sharpening
- *
- *
- *
- * @param level layer for wavelet decomposition, specifies spatial scale for sharpening
- * @param amplification amplification factor, specifies factor to multiply decomposed wavelet coefficients
- */
+// /**
+//  * @brief adds wavelet layer and corresponding amplification factor for sharpening
+//  *
+//  *
+//  *
+//  * @param level layer for wavelet decomposition, specifies spatial scale for sharpening
+//  * @param amplification amplification factor, specifies factor to multiply decomposed wavelet coefficients
+//  */
 
-void WaveletSharpener::addLevelSharpening(const int level, const double amplification)
-{
-    if (level > 5 || level < 1)
-    {
-        throw std::runtime_error("wavelet sharpening layer must be between 1 and 5");
-    }
+// void WaveletSharpener::addLevelSharpening(const int level, const double amplification)
+// {
+//     if (level > 5 || level < 1)
+//     {
+//         throw std::runtime_error("wavelet sharpening layer must be between 1 and 5");
+//     }
 
-    if (amplification <= 0)
-    {
-        throw std::runtime_error("amplification must be positive");
-    }
-    config.level_sharpenings[level] = amplification;
-};
+//     if (amplification <= 0)
+//     {
+//         throw std::runtime_error("amplification must be positive");
+//     }
+//     config.level_sharpenings[level] = amplification;
+// };

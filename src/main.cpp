@@ -12,69 +12,8 @@
 #include <optional>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include "configuration.h"
 using nlohmann::json;
-
-std::optional<SharpenPreset> get_sharpen_preset(std::string_view string_preset)
-{
-    if (string_preset == "")
-    {
-        return std::nullopt;
-    }
-    if (string_preset == "default")
-    {
-        return SharpenPreset::DEFAULT;
-    }
-    else if (string_preset == "coarse")
-    {
-        return SharpenPreset::COARSE;
-    }
-    else
-    {
-        PLOG_ERROR << std::string{string_preset} << " is not a valid sharpening configuration. Using default instead";
-        return SharpenPreset::DEFAULT;
-    }
-}
-
-void configure_processor(json config_data, VideoProcessor &processor)
-{
-    std::vector<std::string> filters = config_data["filters"].get<std::vector<std::string>>();
-    std::cout << "config data " << config_data << std::endl;
-    bool run_sharpening = config_data.contains("run_sharpening") ? config_data["run_sharpening"].get<bool>() : false;
-    processor.setFilters(filters);
-    processor.setRunSharpening(run_sharpening);
-    for (auto &[filter, filter_config] : config_data["video_config"].items())
-    {
-        if (filter != "default" && (std::find(filters.begin(), filters.end(), filter) == filters.end()))
-        {
-            continue;
-        }
-
-        float stack_percentage = (filter_config.contains("stack_percentage")) ? filter_config["stack_percentage"].get<float>() : 0;
-        std::optional<SharpenPreset> preset = (filter_config.contains("sharpening")) ? get_sharpen_preset(filter_config["sharpening"].get<std::string>()) : std::nullopt;
-        if (filter == "default")
-        {
-            if (preset.has_value() && run_sharpening)
-            {
-                processor.setSharpening(preset.value());
-            }
-            if (stack_percentage)
-            {
-                processor.setStackPercentage(stack_percentage);
-            }
-        }
-        else
-        {
-            if (preset.has_value() && run_sharpening)
-            {
-                processor.setSharpening(preset.value(), std::vector<std::string>{filter});
-            }
-            if (stack_percentage)
-            {
-                processor.setStackPercentage(stack_percentage, std::vector<std::string>{filter});
-            }
-        }
-    };
-}
 
 int main()
 {
@@ -90,6 +29,7 @@ int main()
     std::vector<std::string> filters{config_data["filters"].get<std::vector<std::string>>()};
     fs::create_directories(output_dir);
     fs::create_directories(fits_dir);
+    plog::init(plog::info, log_file.c_str());
 
     if (!std::filesystem::exists(log_file))
     {
@@ -97,9 +37,19 @@ int main()
         file.close();
     }
 
-    VideoProcessor processor;
+    Config config;
 
-    plog::init(plog::info, log_file.c_str());
+    try
+    {
+        config = Config::from_json(config_data);
+    }
+    catch (const std::exception &e)
+    {
+        PLOG_ERROR << "invalid sharpening configuration: " << e.what();
+    }
+
+    VideoProcessor processor{config};
+
     std::string filter_str{};
     for (size_t i = 0; i < filters.size(); i++)
     {
@@ -109,24 +59,6 @@ int main()
     }
     PLOG_INFO
         << "Running video processing on : " << filter_str << " in directory: " << input_dir;
-
-    // PLOG_INFO << "Processing all .avi files from " << input_dir;
-    try
-    {
-        configure_processor(config_data, processor);
-    }
-    catch (const std::exception &e)
-    {
-        PLOG_ERROR << "sharpening configuration: " << e.what();
-    }
-    // array?
-
-    // processor.setStackPercentage(0.25);
-    // processor.setStackPercentage(0.5, {"889H4"});
-    // // processor.setSharpening({{2, 6.0}, {3, 5.0}, {4, 2.0}});
-    // processor.setSharpening(SharpenPreset::DEFAULT);
-    // processor.setSharpening(SharpenPreset::COARSE, {"889CH4"});
-    // processor.setSharpening({{2, 15.0}}, {"647"});
 
     int failed_count = 0;
     // std::vector<std::string> filepaths;
