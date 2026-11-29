@@ -46,6 +46,7 @@ int main()
     catch (const std::exception &e)
     {
         PLOG_ERROR << "invalid sharpening configuration: " << e.what();
+        throw;
     }
 
     VideoProcessor processor{config};
