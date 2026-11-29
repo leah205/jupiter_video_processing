@@ -14,12 +14,13 @@ using SharpeningMap = std::map<int, double>;
 
 struct SharpeningConfig
 {
-    int decomp_levels{4};
+    int decomp_levels{6};
     std::string method{"db4"};
     SharpeningMap level_sharpenings;
 };
 
-void sharpen(const cv::Mat &image, cv::Mat &result);
+json sharpen_config_to_json(SharpeningConfig config);
+void validate_sharpen_config(SharpeningConfig config);
 
 class WaveletSharpener
 {
@@ -28,15 +29,9 @@ private:
     void validate_sharpening();
 
 public:
-    // WaveletSharpener(int levels = 4, std::string method = "db4") : config{.decomp_levels = levels,
-    //                                                                       .method = method,
-    //                                                                       .level_sharpenings = {}} {
-    //                                                                };
     WaveletSharpener(SharpeningConfig config_input);
     cv::Mat runSharpening(const cv::Mat &image) const;
-
-    // void addLevelSharpening(const int level, const double amplification);
-    json get_sharpening_config() const;
+    SharpeningConfig get_config() const;
 };
 
 #endif

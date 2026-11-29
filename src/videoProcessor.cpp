@@ -140,9 +140,9 @@ void VideoProcessor::processVideo(const std::string_view input_path, const std::
     }
 
     int stacked_frames_num;
+
     float stack_perc = (m_config.select_config.count(filter)) ? m_config.select_config[filter] : m_config.select_config["default"];
     std::cout << "count" << m_config.select_config["default"] << std::endl;
-    const WaveletSharpener &sharpener = (m_config.filter_sharpeners.count(filter)) ? m_config.filter_sharpeners.at(filter) : m_config.filter_sharpeners.at("default");
     stacked_frames_num = ceil(stack_perc * frames.size());
     std::cout << "selecting " + std::to_string(stack_perc) + " of frames" << std::endl;
     std::vector<frameInfo> selected_frames = ::selectFrames(quality_scorer, frames, stacked_frames_num);
@@ -160,7 +160,9 @@ void VideoProcessor::processVideo(const std::string_view input_path, const std::
 
     if (m_config.run_sharpening)
     {
-        metadata["sharpen_config"] = sharpener.get_sharpening_config();
+        const SharpeningConfig &sharpen_config = (m_config.filter_sharpen_configs.count(filter)) ? m_config.filter_sharpen_configs.at(filter) : m_config.filter_sharpen_configs.at("default");
+        metadata["sharpen_config"] = sharpen_config_to_json(sharpen_config);
+        const WaveletSharpener sharpener{sharpen_config};
         sharpened_frame = sharpener.runSharpening(stacked_frame);
     }
 

@@ -8,11 +8,7 @@ extern "C"
 
 using nlohmann::json;
 
-WaveletSharpener::WaveletSharpener(SharpeningConfig config_input) : config{config_input}
-{
-    validate_sharpening();
-};
-void WaveletSharpener::validate_sharpening()
+void validate_sharpen_config(SharpeningConfig config)
 {
     for (const auto &[level, amp] : config.level_sharpenings)
     {
@@ -23,6 +19,9 @@ void WaveletSharpener::validate_sharpening()
     }
 };
 
+WaveletSharpener::WaveletSharpener(SharpeningConfig config_input) : config{config_input} {
+                                                                    };
+
 /**
  * @brief gets configuration for sharpening
  *
@@ -31,7 +30,7 @@ void WaveletSharpener::validate_sharpening()
  * @return json
  */
 
-json WaveletSharpener::get_sharpening_config() const
+json sharpen_config_to_json(SharpeningConfig config)
 {
     json levels_config;
     for (const auto &[level, amp] : config.level_sharpenings)
@@ -43,6 +42,11 @@ json WaveletSharpener::get_sharpening_config() const
     json json_config = {{"method", config.method}, {"sharpening levels", levels_config}};
     return json_config;
 }
+
+SharpeningConfig WaveletSharpener::get_config() const
+{
+    return config;
+};
 
 /**
  * @brief performs wavelet sharpening

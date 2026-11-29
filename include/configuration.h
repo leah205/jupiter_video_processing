@@ -22,7 +22,7 @@ typedef struct Config
         {SharpenPreset::COARSE, {{3, 3.0}, {4, 2.0}}}};
 
     std::map<std::string, float> select_config = {};
-    std::map<std::string, WaveletSharpener> filter_sharpeners = {};
+    std::map<std::string, SharpeningConfig> filter_sharpen_configs = {};
     std::vector<std::string>
         filters{};
     bool run_sharpening{};
