@@ -14,7 +14,7 @@ using SharpeningMap = std::map<int, double>;
 
 struct SharpeningConfig
 {
-    int decomp_levels{6};
+    int decomp_levels{5};
     std::string method{"db4"};
     SharpeningMap level_sharpenings;
 };
