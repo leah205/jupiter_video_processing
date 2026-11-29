@@ -13,4 +13,4 @@ void subtract_background_signal(cv::Mat &frame);
 // void save_sharpened_output(std::string prefix, const cv::Mat &frame, int sharpen_level, double sharpen_amp);
 void save_output(std::string_view output, std::string_view prefix, const cv::Mat &frame);
 std::vector<std::string> get_avi_files(fs::path input_dir);
-std::string get_filter(const std::string_view filename);
+std::string get_filter(const std::string_view filename, std::vector<std::string> filters);

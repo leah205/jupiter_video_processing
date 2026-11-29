@@ -8,7 +8,29 @@ extern "C"
 
 using nlohmann::json;
 
-json WaveletSharpener::get_sharpening_config() const
+void validate_sharpen_config(SharpeningConfig config)
+{
+    for (const auto &[level, amp] : config.level_sharpenings)
+    {
+        if (level > config.decomp_levels)
+        {
+            throw std::runtime_error(std::string{level} + " is greater than maximum decomposition levels " + std::string{config.decomp_levels});
+        }
+    }
+};
+
+WaveletSharpener::WaveletSharpener(SharpeningConfig config_input) : config{config_input} {
+                                                                    };
+
+/**
+ * @brief gets configuration for sharpening
+ *
+ * Creates json object with configuration (levels and amplitude) used to run sharpening
+ *
+ * @return json
+ */
+
+json sharpen_config_to_json(SharpeningConfig config)
 {
     json levels_config;
     for (const auto &[level, amp] : config.level_sharpenings)
@@ -21,7 +43,10 @@ json WaveletSharpener::get_sharpening_config() const
     return json_config;
 }
 
-static void showDetailMap(const cv::Mat &input, const cv::Mat &output);
+SharpeningConfig WaveletSharpener::get_config() const
+{
+    return config;
+};
 
 /**
  * @brief performs wavelet sharpening
@@ -90,47 +115,25 @@ cv::Mat WaveletSharpener::runSharpening(const cv::Mat &image) const
     return result;
 }
 
-/**
- * @brief adds wavelet layer and corresponding amplification factor for sharpening
- *
- *
- *
- * @param level layer for wavelet decomposition, specifies spatial scale for sharpening
- * @param amplification amplification factor, specifies factor to multiply decomposed wavelet coefficients
- */
+// /**
+//  * @brief adds wavelet layer and corresponding amplification factor for sharpening
+//  *
+//  *
+//  *
+//  * @param level layer for wavelet decomposition, specifies spatial scale for sharpening
+//  * @param amplification amplification factor, specifies factor to multiply decomposed wavelet coefficients
+//  */
 
-void WaveletSharpener::addLevelSharpening(const int level, const double amplification)
-{
-    if (level > 5 || level < 1)
-    {
-        throw std::runtime_error("wavelet sharpening layer must be between 1 and 5");
-    }
+// void WaveletSharpener::addLevelSharpening(const int level, const double amplification)
+// {
+//     if (level > 5 || level < 1)
+//     {
+//         throw std::runtime_error("wavelet sharpening layer must be between 1 and 5");
+//     }
 
-    if (amplification <= 0)
-    {
-        throw std::runtime_error("amplification must be positive");
-    }
-    config.level_sharpenings[level] = amplification;
-};
-
-const SharpeningConfig &WaveletSharpener::getSharpenConfig() const
-{
-    return config;
-};
-
-void showDetailMap(const cv::Mat &input, const cv::Mat &output)
-{
-    cv::Mat effect, effectColor;
-    cv::subtract(output, input, effect);
-    double maxAbs;
-    cv::minMaxLoc(effect, nullptr, &maxAbs);
-    maxAbs = std::max(maxAbs, 1e-9);
-
-    // Map [-maxAbs, +maxAbs] to [0, 255], with zero at 127/128.
-    effect.convertTo(effect, CV_8U, 127.5 / maxAbs, 127.5);
-
-    cv::applyColorMap(effect, effectColor, cv::COLORMAP_JET);
-
-    // cv::imshow("Sharpening effect", effectColor);
-    // cv::waitKey(0);
-}
+//     if (amplification <= 0)
+//     {
+//         throw std::runtime_error("amplification must be positive");
+//     }
+//     config.level_sharpenings[level] = amplification;
+// };
