@@ -2,7 +2,10 @@
 
 # run with: cmake --build build -j
 # reset: cmake --fresh -S . -B build
+ enable_testing()
+ include(GoogleTest)
 
+ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 cmake_minimum_required(VERSION 3.20)
 
@@ -18,8 +21,6 @@ find_package(OpenCV REQUIRED)
 # CMakeLists.txt
 find_package(nlohmann_json 3.11.3 REQUIRED)
 
-
-
 include(FetchContent)
 
 FetchContent_Declare(
@@ -33,6 +34,12 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(plog)
 
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
+)
+FetchContent_MakeAvailable(googletest)
+
 # Sources
 file(GLOB SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
@@ -40,7 +47,8 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
 
 
 
-list(REMOVE_ITEM SOURCES
+
+    list(REMOVE_ITEM SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/experiments/experiments.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/test.cpp"
@@ -50,6 +58,8 @@ list(REMOVE_ITEM SOURCES
 message(STATUS "Sources: ${SOURCES}")
 
 add_executable(jupiter src/main.cpp ${SOURCES})
+
+
 # add_executable(experiment src/experiments/experiment.cpp ${SOURCES})
 
 foreach(target jupiter)
@@ -78,6 +88,33 @@ foreach(target jupiter)
         -g
     )
 endforeach()
+
+
+
+
+
+function(add_module_tests MODULE_NAME)
+    file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/${MODULE_NAME}_test.cc")
+    if(TEST_SOURCES)
+        add_executable(${MODULE_NAME}_test ${TEST_SOURCES})
+        target_link_libraries(${MODULE_NAME}_test PRIVATE GTest::gtest_main)
+        gtest_discover_tests(${MODULE_NAME}_test)
+    endif()
+endfunction()
+
+add_module_tests(config)
+    
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cc")
+add_executable(jupiter_test ${TEST_SOURCES})
+
+target_link_libraries(
+    jupiter_test
+    GTest::gtest_main
+)
+
+gtest_discover_tests(jupiter_test)
 
 option(ENABLE_PROFILING "Enable gprof profiling" OFF)
 
