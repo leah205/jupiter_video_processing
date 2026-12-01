@@ -1,102 +1,186 @@
+
+
+
 # Video Processing Repository for Jupiter Atmospheric Structure Research
 
 ## Overview
 
-This pipeline enables automated processing of Jovian atmospheric videos for scientific data analysis. This repository contains scripts to process filtered .avi videos of Jupiter into png and sharpenened png files, and to convert these png files into fits and mapped fits files. Documentation of pipeline is located in [docs](docs/Configuration.md)
+This repository contains a pipeline for automated processing of Jovian atmospheric videos for scientific data analysis.
+
+The pipeline processes filtered `.avi` videos of Jupiter into PNG images (including sharpened versions), and subsequently converts these images into FITS files, both mapped and unmapped.
+
+Documentation for configuring the pipeline can be found in [docs/Configuration.md](docs/Configuration.md).
 
 ## Installation
 
-To retrieve the code with its dependencies, run : `git clone --recurse-submodules <REPO_URL>`
+Clone the repository and its submodules:
 
-### Setting up dependencies
-
-Inside of the external/wavelib directory run `cmake .` and then `make`
-
-This pipeline requires spice kernels to be installed on computer. Follow the directions at this link: https://planetmapper.readthedocs.io/en/stable/spice_kernels.html
-to install the necessary kernels. In addition to the kernels listed here, you will also need to download jup349.bsp from this link: https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites
-
-Required python libraries are listed in requirements.txt and can be installed with `python3 -m pip install -r requirements.txt`
-
+```bash
+git clone --recurse-submodules <REPO_URL>
 ```
 
-## Usage 
+### Setting Up Dependencies
+
+1. Build the external wavelet library. Navigate to `external/wavelib` and run:
+
+   ```bash
+   cmake .
+   make
+   ```
+
+2. Install the required SPICE kernels by following the instructions in the [PlanetMapper SPICE kernel documentation](https://planetmapper.readthedocs.io/en/stable/spice_kernels.html).
+
+   In addition to the kernels listed in the documentation, download `jup349.bsp` from the [NAIF satellite SPK kernels directory](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites).
+
+3. Install the required Python libraries:
+
+   ```bash
+   python3 -m pip install -r requirements.txt
+   ```
+
+## Usage
 
 ### Input Requirements
 
-The pipeline requires an input directory to be specified in `config/config.json` (video_input_dir). The input directory should contain a subdirectory titled `date_string` as specified in the config.json. This directory should contain .avi files with filenames of the form YYYY-MM-DD-HHMM_S-Jupiter_NNNFFF.avi, where NNNFFF is a placeholder for the wavelength number and filter name. An example is: `2026-11-10-1036_0-Jupiter_889CH4.avi`. This input folder should also contain files with the metadata for the observation, with the same format but a .CameraSettings.txt suffix instead of the .avi file extension (e.g. 2026-11-10-1036_0-Jupiter_889CH4.CameraSettings.txt).
+The pipeline requires an input directory to be specified in `config/config.json` using the `video_input_dir` parameter.
 
-### Building the video processing project
+The input directory should contain a subdirectory named according to the `date_string` parameter in `config.json`. This directory must contain:
 
-In the root directory run:
+- **Video files:** Filtered `.avi` files with filenames following the format:
 
+  `YYYY-MM-DD-HHMM_S-Jupiter_NNNFFF.avi`
+
+  Here, `NNNFFF` represents the wavelength number and filter name.
+
+  Example: `2026-11-10-1036_0-Jupiter_889CH4.avi`
+
+- **Camera metadata files:** Corresponding metadata files using the same filename format, but with the `.CameraSettings.txt` suffix instead of `.avi`.
+
+  Example: `2026-11-10-1036_0-Jupiter_889CH4.CameraSettings.txt`
+
+### Building the Video Processing Project
+
+From the repository root directory, run:
+
+```bash
 cmake -S . -B build
-cmake --build build -
+cmake --build build
+```
 
-This will build the c++ executable as ./build/jupiter
-
+This builds the C++ executable at `./build/jupiter`.
 
 ### Running the Pipeline
 
-The entire pipeline can be run from the pipeline.py file: `python3 -m pipeline`. This file will run the cpp executable and then the python processing to generate the png and fits files from the .avi input files.  To run just the video processing, run `./build/jupiter`. To run just the png-to-fits processing, run convert_fits.py.
+The entire pipeline can be executed using:
 
-When the pipeline is running a popup will appear. Navigate to the tab labeled disc and press fit disc position and fit disc radius under the fit observation section. Then navigate to the controls tab and adjust the rotation until the image is aligned. The image should look like this after adjusting:
+```bash
+python3 -m pipeline
+```
+
+This runs the C++ video processing executable followed by the Python processing stages, generating PNG and FITS files from the input videos.
+
+Individual stages can also be run separately:
+
+- **Video processing only:**
+
+  ```bash
+  ./build/jupiter
+  ```
+
+- **PNG-to-FITS conversion only:**
+
+  ```bash
+  python3 convert_fits.py
+  ```
+
+#### Fitting and Aligning Jupiter
+
+While the pipeline is running, a popup window will appear.
+
+1. Navigate to the **Disc** tab and select **Fit disc position** and **Fit disc radius** under the *Fit Observation* section.
+2. Navigate to the **Controls** tab and adjust the rotation until the image is properly aligned.
+
+The image should look similar to the following example once aligned:
 
 ![Example of popup with Jupiter fitted and aligned](images/planetmapper.png)
 
-You may then close the popup, and the settings will be applied to every file within the observation. 
-
+Once alignment is complete, close the popup. The selected settings will then be applied to every file in the observation.
 
 ### Output Structure
 
-The intermediate output of the processing pipeline is the unsharpened and optionally unsharpened png files which will be stored in `png_output_dir/date_string` specified in the configuration. For each of the png files, a json file will be generated within this directory containing metadata about the processing confiugration used to generate the png. This file is used to generate fits headers in processL1X.
+The pipeline generates intermediate PNG files, including unsharpened and optionally sharpened versions. These are stored in:
 
-The FITS output will be stored in `fits_output_dir/date_string`. The unprocessed mapped and unmapped fits files will be stored within this directory in `unprocessed_L1` folder. The observation date folder will also contain a copy of the config.json used to run the pipeline.
+`png_output_dir/date_string`
 
+A JSON file containing the processing configuration and metadata is also generated for each PNG file. This metadata is used to generate FITS headers in `processL1X`.
+
+The FITS output is stored in:
+
+`fits_output_dir/date_string`
+
+The `unprocessed_L1` subdirectory contains the unmapped and mapped FITS files before further processing.
+
+A copy of the `config.json` file used for the run is also saved in the observation date directory.
 
 ## Methodology
 
 ### Video Processing
 
-The video processing stage consists of several steps:
+The video processing stage consists of the following steps:
 
-- selecting frames to stack
-- aligning these frames to a reference frame
-- stacking frame
-- postprocessing
-- sharpening
+1. Frame selection
+2. Frame alignment
+3. Frame stacking
+4. Post-processing
+5. Image sharpening (if enabled)
 
+#### Frame Selection
 
+The pipeline selects the sharpest 25% of frames for stacking.
 
-#### Selecting frames to stack
+Frame sharpness is determined using the average gradient magnitude across the surface of Jupiter. A higher average gradient magnitude indicates greater image intensity variation and is used as an indicator of image sharpness.
 
-The processing pipeline selects the 25% sharpest frames to stack. In order to select these frames, it uses the average gradient magnitude calculated over the surface of Jupiter. Higher average gradient magnitude corresponds to an image that has larger image intensity variation.
+#### Frame Alignment
 
-#### Aligning frames
+After selecting the frames, they are aligned to a common reference frame.
 
-Once we the frames to stack are selected, the next step is to align them. The reference frame is chosen as the sharpest (highest average gradient magnitude) frame. All other frames are aligned so that their centroid sits at the same coordinates as the centroid of this reference frame.
+The reference frame is chosen as the sharpest frame (i.e., the frame with the highest average gradient magnitude). All other selected frames are aligned so that their centroids coincide with the centroid of the reference frame.
 
-#### Stacking Frames
+#### Frame Stacking
 
-The frames are then stacked by computing the average of the selected frames. The stacked output is 16-bit.
+The aligned frames are stacked by computing their average pixel intensity. The resulting stacked image is stored as a 16-bit image.
 
 #### Post-processing
 
-The background noise estimate is then computed as the average pixel intensity of all pixels not on the disk. This value is subtracted from the image
+The background noise level is estimated by calculating the average pixel intensity of pixels outside Jupiter's disc. This estimated background value is then subtracted from the image.
 
 #### Sharpening
 
-If sharpening is configured, sharpening is performed by doing wavelet decomposition on the output and sharpening at certain spatial scales. We use the Daubechies-4 wavelet decomposition as default. We also use a stationary wavelet transform to prevent image translation from affecting sharpening.
+If sharpening is enabled in the configuration, wavelet decomposition is applied to the output image to enhance features at selected spatial scales.
+
+The default wavelet is Daubechies-4 (db4). A stationary wavelet transform is used to prevent image translation from affecting the sharpening process.
 
 ### FITS Processing
 
-The image processing stage then takes the sharpened and unsharpened png files generated and converts them into unmapped and mapped fits files, with metadata stored in the headers.
+The FITS processing stage converts the sharpened and unsharpened PNG images into mapped and unmapped FITS files.
+
+Relevant processing metadata is stored in the FITS headers.
 
 ## Logging
 
-A log of the run can be found in LogFile.txt. The log specifies which files were processed, the durations of each stage, and the duration of the total pipeline. The logfile additionally specifies any warnings or processing errors that occured.
+A log of each pipeline run is saved in `LogFile.txt`.
 
-## Tools
+The log contains:
+
+- The files processed during the run.
+- The execution time of each processing stage.
+- The total pipeline execution time.
+- Any warnings or processing errors encountered.
+
+## Tools and Libraries
+
+The pipeline uses the following tools and libraries:
 
 - OpenCV
 - Plog
-- Planetmapper
+- PlanetMapper
