@@ -1,35 +1,60 @@
-
 ## Configuration
 
-The configuration for the pipeline is specified in config/config.json. This configuration includes:
+The pipeline configuration is specified in `config/config.json`. This file defines the input and output directories, the observation date, the filters to process, and the settings for video processing.
 
-- video_input_dir: the directory with the .avi files to be processed
-- png_output_dir: the directory where the generated png files will be stored. It does not need to already exist.
-- fits_output_dir: the directory where the generated fits files will be stored. It does not need to already exist.
-- date_string: The date prefix for the .avi files that specifies the date of the observations to be processed. This must be of the format YYYYMMDDUT
-- filters: List of filters for input videos to process
-- video_config: Contains configuration for video processing stage of the pipeline. May contain keys for each filter, and should contain a "default" configuration.  Each of these keys has an object value specifying the percentage of frames to stack and the sharpening preset. If any one of these keys is missing for a certain filter, the default configuration is used. Within the video configuration, you can specify the percentage of frames to stack and the wavelet sharpening configuration (currently available options are "default" or "coarse")
-- run_sharpening: boolean that specifies whether to generate wavelet sharpened pngs in the video processing stage. If not included, defaults to false
+The available configuration parameters are described below:
 
-Example:
+- **`video_input_dir`**: Directory containing the `.avi` input files to be processed.
 
-```
+- **`png_output_dir`**: Directory where the generated PNG files will be stored. This directory will be created automatically if it does not already exist.
+
+- **`fits_output_dir`**: Directory where the generated FITS files will be stored. This directory will be created automatically if it does not already exist.
+
+- **`date_string`**: Date prefix identifying the observation to be processed. Must follow the format `YYYYMMDDUT`.
+
+- **`filters`**: List of filter identifiers specifying which input videos should be processed.
+
+- **`video_config`**: Contains the configuration for the video processing stage. This object should include a `"default"` configuration and may also contain filter-specific configurations.
+
+  Each configuration specifies:
+  - **`stack_percentage`**: Fraction of the available frames to select for stacking (e.g. `0.25` selects the sharpest 25% of frames).
+  - **`sharpening`**: Wavelet sharpening preset to use. Currently supported options are `"default"` and `"coarse"`.
+
+  Filter-specific configurations override the default configuration. If a filter does not have a corresponding configuration, the `"default"` configuration is used. If an individual parameter is missing from a filter-specific configuration, the corresponding default parameter is used.
+
+  Filter matching currently works by checking whether the given filter is in the filename, so the name of the filter specified does not have restrictions.
+
+
+- **`run_sharpening`**: Boolean specifying whether wavelet-sharpened PNG files should be generated during the video processing stage. Defaults to `false` if omitted.
+
+### Example Configuration
+
+```json
 {
     "video_input_dir": "results/video_data",
     "png_output_dir": "results/png_data",
     "fits_output_dir": "results/FITS",
     "date_string": "20261110UT",
-    "filters": ["620CH4", "647NH3", "656HIA", "632OI", "685NIR", "550GRN", "450BLU", "889CH4"],
+    "filters": [
+        "620CH4",
+        "647NH3",
+        "656HIA",
+        "632OI",
+        "685NIR",
+        "550GRN",
+        "450BLU",
+        "889CH4"
+    ],
     "run_sharpening": true,
     "video_config": {
         "default": {
             "stack_percentage": 0.25,
             "sharpening": "default"
-        }, 
+        },
         "889": {
             "stack_percentage": 0.5,
             "sharpening": "coarse"
         }
     }
 }
-
+```
