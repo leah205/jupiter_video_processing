@@ -34,12 +34,24 @@ Config Config::from_json(json config_data)
     if (!config_data.contains("video_config") || !config_data["video_config"].is_object())
         throw std::runtime_error("'video_config' must be an object");
 
-        if (!video_config.contains("default"))
+    std::vector<std::string> expected_str_keys = {"video_input_dir", "png_output_dir", "date_string", "log_file"};
+    for (auto &s_key : expected_str_keys)
     {
+        if (!config_data.contains(s_key))
+        {
+            throw std::runtime_error("please specify string value for key: " + s_key);
+        }
+    }
+
+    std::cout << "yoohoo";
+    if (!video_config.contains("default"))
+    {
+        std::cout << "no default";
         for (const auto &filter : config.filters)
         {
             if (!video_config.contains(filter))
             {
+                std::cout << filter;
                 throw std::runtime_error("specify a configuration value for all filters, or add a default configuration");
             }
         }

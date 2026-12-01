@@ -45,9 +45,6 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
 
-
-
-
     list(REMOVE_ITEM SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/experiments/experiments.cpp"
@@ -55,9 +52,32 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/test_helpers.cpp"
 )
 
+find_library(WAVELIB_LIBRARY
+    NAMES wavelib
+    PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
+    REQUIRED
+)
+
+find_library(WAUXLIB_LIBRARY
+    NAMES wauxlib
+    PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
+    REQUIRED
+)
+
+
 message(STATUS "Sources: ${SOURCES}")
 
 add_executable(jupiter src/main.cpp ${SOURCES})
+
+add_library(project_dependencies INTERFACE)
+
+target_link_libraries(project_dependencies INTERFACE
+ ${OpenCV_LIBS}
+     ${WAVELIB_LIBRARY}
+    ${WAUXLIB_LIBRARY}
+        plog::plog
+        nlohmann_json::nlohmann_json
+)
 
 
 # add_executable(experiment src/experiments/experiment.cpp ${SOURCES})
@@ -70,16 +90,12 @@ foreach(target jupiter)
         ${OpenCV_INCLUDE_DIRS}
     )
 
-    target_link_directories(${target} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
-    )
+    # target_link_directories(${target} PRIVATE
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
+    # )
 
     target_link_libraries(${target} PRIVATE
-        ${OpenCV_LIBS}
-        wavelib
-        wauxlib
-        plog::plog
-        nlohmann_json::nlohmann_json
+       project_dependencies
     )
 
     target_compile_options(${target} PRIVATE
@@ -94,25 +110,39 @@ endforeach()
 
 
 function(add_module_tests MODULE_NAME)
-    file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/${MODULE_NAME}_test.cc")
-    if(TEST_SOURCES)
-        add_executable(${MODULE_NAME}_test ${TEST_SOURCES})
-        target_link_libraries(${MODULE_NAME}_test PRIVATE GTest::gtest_main)
+        file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/tests/${MODULE_NAME}_test.cc")
+        if(TEST_SOURCES)
+        add_executable(${MODULE_NAME}_test ${TEST_SOURCES} ${SOURCES})
+        target_link_libraries(${MODULE_NAME}_test PRIVATE GTest::gtest_main project_dependencies)
+         target_include_directories(${MODULE_NAME}_test PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+         "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/header"
+        ${OpenCV_INCLUDE_DIRS}
+    )
         gtest_discover_tests(${MODULE_NAME}_test)
-    endif()
+        endif()
 endfunction()
 
-add_module_tests(config)
+
+    
+add_module_tests(configuration)
     
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cc")
-add_executable(jupiter_test ${TEST_SOURCES})
+         "${CMAKE_CURRENT_SOURCE_DIR}/tests/*_test.cc")
+add_executable(jupiter_test ${TEST_SOURCES} ${SOURCES})
 
 target_link_libraries(
     jupiter_test
     GTest::gtest_main
+    project_dependencies
 )
+
+target_include_directories(jupiter_test PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+         "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/header"
+        ${OpenCV_INCLUDE_DIRS}
+    )
 
 gtest_discover_tests(jupiter_test)
 

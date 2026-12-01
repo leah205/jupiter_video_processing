@@ -93,6 +93,5 @@ int main()
     PLOG_INFO << "files processed: " << filepaths.size() - failed_count;
     PLOG_INFO << "files failed: " << failed_count;
     PLOG_INFO << "wrote video processing output to: " << output_dir;
-
     PLOG_INFO << "duration of video processing run: " << duration << "s";
 }
