@@ -63,6 +63,7 @@ cv::Mat get_aligned_by_centroid(cv::Mat frame, cv::Point cm, cv::Point ref)
 void Aligner::setRefFrame(frameInfo frame)
 {
     ref_frame = frame;
+    get_planet_center(frame.frame);
     ref_cm = get_center_of_mass(ref_frame.planet_mask);
 };
 
@@ -79,4 +80,120 @@ frameInfo Aligner::alignFrame(frameInfo frame)
     frameInfo aligned_frame;
     aligned_frame.frame = get_aligned_by_centroid(frame.frame, cm, ref_cm);
     return aligned_frame;
+}
+
+cv::Point2f get_planet_center(const cv::Mat &frame)
+{
+    cv::Mat blurred, mask;
+
+    cv::GaussianBlur(frame, blurred, cv::Size(7, 7), 0);
+
+    cv::threshold(
+        blurred,
+        mask,
+        0,
+        255,
+        cv::THRESH_BINARY | cv::THRESH_OTSU);
+
+    // Remove small isolated noise.
+    // closes in holes
+    cv::morphologyEx(
+        mask,
+        mask,
+        cv::MORPH_CLOSE,
+        cv::getStructuringElement(
+            cv::MORPH_ELLIPSE,
+            cv::Size(9, 9)));
+
+    // removes white regions outside of jupiter
+
+    cv::morphologyEx(
+        mask,
+        mask,
+        cv::MORPH_OPEN,
+        cv::getStructuringElement(
+            cv::MORPH_ELLIPSE,
+            cv::Size(5, 5)));
+
+    std::vector<std::vector<cv::Point>> contours;
+
+    // gets outline of jupiter
+
+    cv::findContours(
+        mask,
+        contours,
+        cv::RETR_EXTERNAL,
+        cv::CHAIN_APPROX_NONE);
+
+    if (contours.empty())
+        return cv::Point2f(-1, -1);
+
+    // Find largest contour.
+    auto largest = std::max_element(
+        contours.begin(),
+        contours.end(),
+        [](const auto &a, const auto &b)
+        {
+            return cv::contourArea(a) < cv::contourArea(b);
+        });
+
+    cv::Point2f center;
+    float radius;
+
+    cv::minEnclosingCircle(*largest, center, radius);
+
+    cv::Mat debug;
+    cv::cvtColor(frame, debug, cv::COLOR_GRAY2BGR);
+
+    // Draw detected contour (green)
+    cv::drawContours(
+        debug,
+        std::vector<std::vector<cv::Point>>{*largest},
+        0,
+        cv::Scalar(0, 255, 0),
+        1);
+
+    // Draw enclosing circle (red)
+    cv::circle(
+        debug,
+        center,
+        static_cast<int>(radius),
+        cv::Scalar(255, 0, 0),
+        2);
+
+    // Draw center point (blue)
+    cv::drawMarker(
+        debug,
+        center,
+        cv::Scalar(255, 0, 0),
+        cv::MARKER_CROSS,
+        15,
+        2);
+
+    // draw planet mask center (green)
+    cv::Point old_center = get_center_of_mass(mask);
+    cv::drawMarker(
+        debug,
+        old_center,
+        cv::Scalar(0, 255, 0),
+        cv::MARKER_CROSS,
+        15,
+        2);
+
+    // draw ellipse center (red)
+    cv::RotatedRect ellipse = cv::fitEllipse(*largest);
+    cv::Point2f ellipse_center = ellipse.center;
+    cv::drawMarker(
+        debug,
+        ellipse_center,
+        cv::Scalar(0, 0, 255),
+        cv::MARKER_CROSS,
+        15,
+        2);
+    cv::ellipse(debug, ellipse, cv::Scalar(0, 0, 255), 2);
+
+    cv::imshow("Planet Detection", debug);
+    cv::waitKey(0);
+
+    return center;
 }

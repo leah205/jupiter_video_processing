@@ -19,4 +19,6 @@ public:
     frameInfo alignFrame(frameInfo frame);
 };
 
+cv::Point2f get_planet_center(const cv::Mat &frame);
+
 #endif

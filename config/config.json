@@ -3,8 +3,8 @@
     "png_output_dir": "results/png_data",
     "fits_output_dir": "results/FITS",
     "date_string": "20261110UT",
-    "filters": ["620CH4", "647NH3", "656HIA", "632OI", "685NIR", "550GRN", "450BLU",  "889CH4"],
     "log_file": "results/LogFile.txt",
+    "filters": ["620CH4", "647NH3", "656HIA", "632OI", "685NIR", "550GRN", "450BLU",  "889CH4"],
     "run_sharpening": true,
     "video_config": {
         "default": {
