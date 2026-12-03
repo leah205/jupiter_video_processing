@@ -52,6 +52,23 @@ cv::Mat get_planet_mask(const cv::Mat frame)
     cv::GaussianBlur(frame, blurred, cv::Size(3, 3), 0);
 
     cv::threshold(blurred, otsu_mask, 0, 255, cv::THRESH_BINARY | cv::THRESH_OTSU);
+    cv::morphologyEx(
+        otsu_mask,
+        otsu_mask,
+        cv::MORPH_CLOSE,
+        cv::getStructuringElement(
+            cv::MORPH_ELLIPSE,
+            cv::Size(9, 9)));
+
+    // removes white regions outside of jupiter
+
+    cv::morphologyEx(
+        otsu_mask,
+        otsu_mask,
+        cv::MORPH_OPEN,
+        cv::getStructuringElement(
+            cv::MORPH_ELLIPSE,
+            cv::Size(5, 5)));
     otsu_mask.convertTo(otsu_mask, CV_8U);
 
     return otsu_mask;

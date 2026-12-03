@@ -20,6 +20,8 @@
 
 using nlohmann::json;
 
+// static void alignSelectedCentroidEcc(std::vector<frameInfo> frames, std::string_view cm_type);
+
 /**
  * @brief processes frame and returns frameInfo object
  *
@@ -50,7 +52,7 @@ frameInfo VideoProcessor::processFrame(cv::Mat frame) const
 void VideoProcessor::alignFrames(std::vector<frameInfo> &frames)
 {
     Aligner aligner{};
-    std::cout << "aligning frames..." << std::endl;
+    // std::cout << "aligning frames..." << std::endl;
     std::vector<frameInfo> aligned_frames{};
     frameInfo ref_frame = frames[0];
     aligner.setRefFrame(ref_frame);
@@ -142,11 +144,9 @@ void VideoProcessor::processVideo(const std::string_view input_path, const std::
     int stacked_frames_num;
 
     float stack_perc = (m_config.select_config.count(filter)) ? m_config.select_config[filter] : m_config.select_config["default"];
-    std::cout << "count" << m_config.select_config["default"] << std::endl;
     stacked_frames_num = ceil(stack_perc * frames.size());
-    std::cout << "selecting " + std::to_string(stack_perc) + " of frames" << std::endl;
+    // std::cout << "selecting " + std::to_string(stack_perc) + " of frames" << std::endl;
     std::vector<frameInfo> selected_frames = ::selectFrames(quality_scorer, frames, stacked_frames_num);
-    std::cout << "select num: " << selected_frames.size() << std::endl;
     alignFrames(selected_frames);
 
     cv::Mat stacked_frame = stackFrames(selected_frames);
@@ -198,14 +198,3 @@ void VideoProcessor::saveOutput(const json metadata, const cv::Mat &frame, const
     std::ofstream metadata_file(output_path + "/" + prefix + ".json");
     metadata_file << metadata.dump(4);
 };
-
-/**
- * @brief
- *
- * @return std::vector<std::string>
- */
-
-std::vector<std::string> VideoProcessor::getFilters(void) const
-{
-    return m_config.filters;
-}

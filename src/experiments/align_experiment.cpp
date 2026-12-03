@@ -7,11 +7,13 @@
 // #include <sstream>
 // #include <iomanip>
 
-// void VideoProcessor::alignSelectedCentroidEcc()
+// #include <opencv2/opencv.hpp>
+
+// void alignSelectedCentroidEcc(std::vector<frameInfo> frames, std::string_view cm_type)
 // {
-//     frameInfo ref_frame = frames[selected_frames[0]];
-//     cv::Point ref_cm = get_center_of_mass(ref_frame.planet_mask);
-//     aligned_frames.push_back(ref_frame.frame);
+
+//     frameInfo ref_frame = frames[0];
+//     cv::Point ref_cm = get_planet_center(ref_frame.frame, cm_type);
 
 //     double mean_corr = 0;
 //     double min_corr = 0;
@@ -20,57 +22,42 @@
 
 //     int flag = 1;
 
-//     for (int i = 1; i < selected_frames.size(); i++)
+//     for (int i = 1; i < frames.size(); i++)
 //     {
-//         frameInfo frame = frames[selected_frames[i]];
-//         frame.cm = get_center_of_mass(frame.planet_mask);
-//         cv::Mat aligned_mat = get_aligned_by_centroid(aligned_mat, frame.cm, ref_cm);
+//         // cv::Point cm_mask = get_center_of_mass(frames[i].planet_mask);
+
+//         cv::Point cm = get_planet_center(frames[i].frame, cm_type);
+//         cv::Mat aligned_mat = get_aligned_by_centroid(frames[i].frame, cm, ref_cm);
+//         cv::Mat new_aligned;
+//         // cv::imshow("reference", ref_frame.frame);
+//         // cv::waitKey(0);
 //         // cv::imshow("aligned", aligned_mat);
 //         // cv::waitKey(0);
-
-//         cv::Mat new_aligned;
 //         double shift_mag = transform_ecc(ref_frame.frame, aligned_mat, new_aligned);
-//         // cv::imshow("new aligned", new_aligned);
-//         // cv::waitKey(0);
-//         double corr = compute_ecc(frame.frame, new_aligned);
-
-//         aligned_frames.push_back(new_aligned);
+//         double corr = compute_ecc(frames[i].frame, new_aligned);
 
 //         mean_corr += corr;
 //         min_corr = std::min(corr, min_corr);
 
 //         mean_shiftmag += shift_mag;
 //         max_shiftmag = std::max(shift_mag, max_shiftmag);
-//         // std::cout << shift_mag << std::endl;
 //         if (shift_mag > 1.1 && flag)
 //         {
 //             flag = 0;
 //             min_corr = corr;
-
-//             Histogram1D h;
-//             cv::imwrite("histogram.png", h.getHistogramImage(frame.frame));
-
-//             // cv::imwrite("centroid_gradient_diff.png", generate_diff(ref_frame, aligned_mat));
-//             // cv::imwrite("ecc_gradient_diff.png", generate_diff(ref_frame, new_aligned));
-
-//             // cv::imshow("centroid to ref", generate_diff(ref_frame, aligned_mat));
-//             // cv::waitKey(0);
-
-//             // cv::imshow("ecc to ref", generate_diff(ref_frame, new_aligned));
-//             // cv::waitKey(0);
 //         }
 //     }
-//     mean_corr = mean_corr / (selected_frames.size() - 1);
-//     mean_shiftmag = mean_shiftmag / (selected_frames.size() - 1);
+//     mean_corr = mean_corr / (frames.size() - 1);
+//     mean_shiftmag = mean_shiftmag / (frames.size() - 1);
 
-//     std::cout << "min coor: " << min_corr << std::endl;
-//     std::cout << "mean coor: " << mean_corr << std::endl;
+//     std::cout << "cm type " << cm_type << std::endl;
+
+//     // std::cout << "min coor: " << min_corr << std::endl;
+//     // std::cout << "mean coor: " << mean_corr << std::endl;
 
 //     std::cout << "mean shift mag: " << mean_shiftmag << std::endl;
 //     std::cout << "max shift mag: " << max_shiftmag << std::endl;
 // }
-
-// #include <opencv2/opencv.hpp>
 
 // /**
 //  * @brief computes ECC correlation score between two frame

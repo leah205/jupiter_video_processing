@@ -21,18 +21,13 @@ git clone --recurse-submodules <REPO_URL>
 
 ### Setting Up Dependencies
 
-1. Build the external wavelet library. Navigate to `external/wavelib` and run:
 
-   ```bash
-   cmake .
-   make
-   ```
 
-2. Install the required SPICE kernels by following the instructions in the [PlanetMapper SPICE kernel documentation](https://planetmapper.readthedocs.io/en/stable/spice_kernels.html).
+1. Install the required SPICE kernels by following the instructions in the [PlanetMapper SPICE kernel documentation](https://planetmapper.readthedocs.io/en/stable/spice_kernels.html).
 
    In addition to the kernels listed in the documentation, download `jup349.bsp` from the [NAIF satellite SPK kernels directory](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites).
 
-3. Install the required Python libraries:
+2. Install the required Python libraries:
 
    ```bash
    python3 -m pip install -r requirements.txt
