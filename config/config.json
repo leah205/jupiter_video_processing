@@ -2,10 +2,11 @@
     "video_input_dir": "video_data",
     "png_output_dir": "results/png_data",
     "fits_output_dir": "results/FITS",
-    "date_string": "20261110UT",
+    "date_string": "20260318UT",
     "log_file": "results/LogFile.txt",
-    "filters": ["620CH4", "647NH3", "656HIA", "632OI", "685NIR", "550GRN", "450BLU",  "889CH4"],
     "run_sharpening": true,
+        "filters": ["620CH4", "647NH3", "656HIA", "632OI", "685NIR", "550GRN", "450BLU",  "889CH4"],
+
     "video_config": {
         "default": {
             "stack_percentage": 0.25,

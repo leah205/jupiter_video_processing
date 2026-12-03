@@ -6,7 +6,7 @@
 #include "frameInfo.h"
 
 cv::Mat get_aligned_by_centroid(cv::Mat frame, cv::Point cm, cv::Point ref);
-cv::Point get_center_of_mass(const cv::Mat mask);
+// cv::Point get_center_of_mass(const cv::Mat mask);
 
 class Aligner
 {
@@ -19,6 +19,6 @@ public:
     frameInfo alignFrame(frameInfo frame);
 };
 
-cv::Point2f get_planet_center(const cv::Mat &frame);
+cv::Point2f get_planet_center(const cv::Mat &frame, const cv::Mat &mask);
 
 #endif
