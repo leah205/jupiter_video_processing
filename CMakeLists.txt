@@ -9,7 +9,12 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-project(Jupiter LANGUAGES CXX)
+set(BUIL_UT OFF CACHE BOOL "Disable wavelib unit tests")
+
+add_subdirectory(external/wavelib)
+
+
+project(Jupiter LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,17 +57,17 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/test_helpers.cpp"
 )
 
-find_library(WAVELIB_LIBRARY
-    NAMES wavelib
-    PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
-    REQUIRED
-)
+# find_library(WAVELIB_LIBRARY
+#     NAMES wavelib
+#     PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
+#     REQUIRED
+# )
 
-find_library(WAUXLIB_LIBRARY
-    NAMES wauxlib
-    PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
-    REQUIRED
-)
+# find_library(WAUXLIB_LIBRARY
+#     NAMES wauxlib
+#     PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
+#     REQUIRED
+# )
 
 
 message(STATUS "Sources: ${SOURCES}")
@@ -73,8 +78,7 @@ add_library(project_dependencies INTERFACE)
 
 target_link_libraries(project_dependencies INTERFACE
  ${OpenCV_LIBS}
-     ${WAVELIB_LIBRARY}
-    ${WAUXLIB_LIBRARY}
+    wavelib
         plog::plog
         nlohmann_json::nlohmann_json
 )
