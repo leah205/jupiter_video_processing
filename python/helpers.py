@@ -204,6 +204,14 @@ def get_info(obskey, data):
     return obj
 
 
+def sort_by_time(filenames):
+    # is it ok to lose the seconds?
+    def get_date(filename):
+        return datetime.strptime(filename.split("_")[0], "%Y-%m-%d-%H%M")
+
+    return sorted(filenames, key=get_date)
+
+
 def sortIntoObservations(filenames, min_gap=60, max_gap=240):
     """
     Group sorted filenames into observations, allowing missing filters.
@@ -230,6 +238,7 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
     """
 
     fileOrder = [
+        "889",
         "656",
         "632",
         "620",
@@ -242,6 +251,8 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
         "550",
         "450",
     ]
+
+    filenames = sort_by_time(filenames)
 
     def parse_filename(filename):
         # Strip directory components — the structured name starts after the last '/'
@@ -263,6 +274,17 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
                 return i
         return None
 
+    def find_next_timestamp(timestamp, i):
+        i = i + 1
+        while i < len(parsed):
+            next_file, next_time, next_filter = parsed[i]
+            if next_time == timestamp:
+                current.append(next_file)
+            else:
+                return i
+            i = i + 1
+        return i
+
     def start_observation(filename, filter_name):
         """Return (current, position) for a fresh observation starting at filename."""
         pos = find_position(filter_name)
@@ -276,10 +298,13 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
     observations = []
     current = []
     position = 0  # next expected index in fileOrder
-
-    for filename, timestamp, filter_name in parsed:
+    i = 0
+    while i < len(parsed):
+        filename, timestamp, filter_name = parsed[i]
+        # for filename, timestamp, filter_name in parsed:
         if not current:
             current, position = start_observation(filename, filter_name)
+            i = find_next_timestamp(timestamp, i)
             continue
 
         previous_time = parse_filename(current[-1])[0]
@@ -293,6 +318,7 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
             # as a boundary, save what we have, and start fresh.
             observations.append(current)
             current, position = start_observation(filename, filter_name)
+            i = find_next_timestamp(timestamp, i)
             continue
 
         # Number of fileOrder slots between the last placed file and this one.
@@ -306,9 +332,12 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
             # Gap is inconsistent with the scaled per-slot timing — boundary.
             observations.append(current)
             current, position = start_observation(filename, filter_name)
+            i = find_next_timestamp(timestamp, i)
             continue
 
         current.append(filename)
+        i = find_next_timestamp(timestamp, i)
+        # position = match_position + 1
         position = match_position + 1
 
         if position == len(fileOrder):
@@ -320,53 +349,6 @@ def sortIntoObservations(filenames, min_gap=60, max_gap=240):
         observations.append(current)
 
     return observations
-
-
-# def sortIntoObservations(files):
-#     """
-#     organizes list of L1A filenames into observations
-
-#     Parameter:
-#     files (array): list of LA files sorted by date ascending
-#     Returns:
-#     array: list of filename arrays with 11 files each,  comprising observations
-
-#     """
-#     print(files)
-#     res = []
-#     i = 0
-#     while i < len(files):
-#         obs = []
-#         fileOrder = [
-#             "656",
-#             "632",
-#             "620",
-#             "647",
-#             "647",
-#             "620",
-#             "632",
-#             "656",
-#             "685",
-#             "550",
-#             "450",
-#         ]
-#         while i < len(files):
-#             # print(files[i])
-#             # print(fileOrder[-1])
-#             while len(fileOrder) and (
-#                 not "_" + fileOrder[-1] in files[i]
-#                 # and not "R" + fileOrder[-1] in files[i]
-#             ):
-#                 fileOrder.pop()
-#             if not len(fileOrder):
-#                 res.append(obs)
-
-#                 break
-#             obs.append(files[i])
-#             fileOrder.pop()
-#             i += 1
-#     print(obs)
-#     return res
 
 
 # get by end date?
@@ -430,6 +412,11 @@ def labelObservations(observations):
             incompleteObs.append(label)
 
     return {"data": labeledObs, "incomplete": incompleteObs}
+
+
+def create_obskey_map(filenames):
+    obs_collections = sortIntoObservations(filenames)
+    return labelObservations(obs_collections)
 
 
 # get camera.txt
