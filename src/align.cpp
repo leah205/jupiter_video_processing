@@ -4,30 +4,6 @@
 #include "helpers.h"
 #include "frameInfo.h"
 
-// /**
-//  * @brief Get the center of mass object
-//  *
-//  * @param mask single channel 8-bit binary bit mask of pixels on disc
-//  * @return cv::Point, center of mass of planet
-//  */
-
-// cv::Point get_center_of_mass(const cv::Mat mask)
-// {
-
-//     cv::Moments m = cv::moments(mask, true);
-
-//     if (std::abs(m.m00) < 1e-8)
-//     {
-//         throw std::runtime_error("Zero-area blob");
-//     }
-
-//     double x = m.m10 / m.m00;
-//     double y = m.m01 / m.m00;
-
-//     cv::Point p(x, y);
-//     return p;
-// }
-
 /**
  * @brief aligns frame by centroid
  *
@@ -110,73 +86,4 @@ cv::Point2f get_planet_center(const cv::Mat &frame, const cv::Mat &mask)
     cv::RotatedRect ellipse = cv::fitEllipse(*largest);
     cv::Point2f ellipse_center = ellipse.center;
     return ellipse_center;
-
-    // cv::minEnclosingCircle(*largest, center, radius);
-
-    // cv::Mat debug;
-    // cv::cvtColor(frame, debug, cv::COLOR_GRAY2BGR);
-
-    // // Draw detected contour (green)
-    // cv::drawContours(
-    //     debug,
-    //     std::vector<std::vector<cv::Point>>{*largest},
-    //     0,
-    //     cv::Scalar(0, 255, 0),
-    //     1);
-
-    // Draw enclosing circle (red)
-    // cv::circle(
-    //     debug,
-    //     center,
-    //     static_cast<int>(radius),
-    //     cv::Scalar(255, 0, 0),
-    //     2);
-
-    // Draw center point (blue)
-    // cv::drawMarker(
-    //     debug,
-    //     center,
-    //     cv::Scalar(255, 0, 0),
-    //     cv::MARKER_CROSS,
-    //     15,
-    //     2);
-
-    // draw planet mask center (green)
-    // cv::Point old_center = get_center_of_mass(mask);
-    // cv::drawMarker(
-    //     debug,
-    //     old_center,
-    //     cv::Scalar(0, 255, 0),
-    //     cv::MARKER_CROSS,
-    //     15,
-    //     2);
-
-    // draw ellipse center (red)
-
-    // cv::drawMarker(
-    //     debug,
-    //     ellipse_center,
-    //     cv::Scalar(0, 0, 255),
-    //     cv::MARKER_CROSS,
-    //     15,
-    //     2);
-    // cv::ellipse(debug, ellipse, cv::Scalar(0, 0, 255), 2);
-
-    // cv::imshow("Planet Detection", debug);
-    // cv::waitKey(0);
-
-    // if (cm_type == "mask")
-    // {
-    //     return old_center;
-    // }
-    // else if (cm_type == "circle")
-    // {
-    //     return center;
-    // }
-    // else if (cm_type == "ellipse")
-    // {
-    //     return ellipse_center;
-    // }
-
-    // throw std::runtime_error("bad cm type");
 }
