@@ -113,7 +113,20 @@ The FITS output is stored in:
 
 `fits_output_dir/date_string`
 
-The `unprocessed_L1` subdirectory contains the unmapped and mapped FITS files before further processing.
+This directory will have four subdirectories:
+
+
+- `unprocessed_L1` subdirectory contains the unmapped and mapped FITS files before further processing.
+- `L1`
+    - RGB: Same as unprocessed L1, since there is only one image for these filters in the observation
+    - Scientific Files: Creates new fits file with incidence, emission, and radiance values averaged between the two files
+- `L2`:
+  - FITS file with normalized brightness from dividing by average radiance, which is calculated from all pixels with an emission angle < 80 (to avoid effects from limb darkening)
+  - Methane: Calculates strength of CH4 absorption by dividing CH4 band reflectance by continuoum(estimated from OI map)
+  - NH3: Calculates NH3 absorption by dividing NH3 band reflectance by NH3 continuoum(estimated from HIA and OI maps), accounting for calibration factor
+- `L3`:
+  - Cloud pressure: computed by finding optical depth of methane, converting into column abundance to find how deep the clouds are
+  - ammonia mole fraction: ratio of column densities multiplied by methane mole fraction
 
 A copy of the `config.json` file used for the run is also saved in the observation date directory.
 
