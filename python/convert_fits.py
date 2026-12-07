@@ -65,24 +65,20 @@ def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
     fail_count = 0
     success_count = 0
     params = None
-    png_meta_file = None
-    stacked_png_file = None
-    sharpened_png_file = None
     logger.info("running processL1X on: " + str(png_dir))
     filenames = []
 
     for filename in os.listdir(png_dir):
-        # make sure it is a filename actuall
-        filenames.append(filename)
-    for filename in os.listdir(input_dir):
-        print(filename)
-        if filename.endswith("CameraSettings.txt"):
+        if os.path.isfile(os.path.join(png_dir, filename)):
             filenames.append(filename)
+    for filename in os.listdir(input_dir):
+        if os.path.isfile(os.path.join(png_dir, filename)):
+            if filename.endswith("CameraSettings.txt"):
+                filenames.append(filename)
 
     tuples = parse_png_dir(filenames)
     sorted_tuples = sorted(tuples.keys(), key=lambda x: x[0])
     obskey_map = labelObservations(sort_obskeys(file_order, sorted_tuples))["data"]
-    print(obskey_map)
 
     for obskey, obs_list in obskey_map.items():
         for obs in obs_list:
@@ -112,8 +108,6 @@ def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
                     )
                     fail_count += 1
                     raise
-
-    print(obskey_map)
 
     shutil.copy2("config/config.json", output_dir)
     duration = time.perf_counter() - start
