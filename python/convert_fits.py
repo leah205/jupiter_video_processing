@@ -11,13 +11,29 @@ import planetmapper
 from astropy.io.fits.verify import VerifyWarning
 from planetmapper.observation import Observation
 
-from python.helpers import create_obskey_map
 from python.logger import initialize_logger, logger
+from python.parsing import parse_png_dir
+from python.sort_observations import labelObservations, sort_obskeys
 
 First = True
 params = []
 
 warnings.filterwarnings("ignore", category=VerifyWarning)
+
+file_order = [
+    "889",
+    "656",
+    "632",
+    "620",
+    "647",
+    "647",
+    "620",
+    "632",
+    "656",
+    "685",
+    "550",
+    "450",
+]
 
 
 def get_camera_file(prefix: str, input_dir: Path) -> str | None:
@@ -58,29 +74,34 @@ def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
     for filename in os.listdir(png_dir):
         # make sure it is a filename actuall
         filenames.append(filename)
-    obskey_map: dict[Any, Any] = create_obskey_map(filenames)["data"]
-    for obskey, filenames in obskey_map.items():
-        os.makedirs(str(output_dir / obskey), exist_ok=True)
-        groups = group_files_by_prefix(filenames)
+    for filename in os.listdir(input_dir):
+        print(filename)
+        if filename.endswith("CameraSettings.txt"):
+            filenames.append(filename)
 
-        for prefix, files in groups.items():
-            png_files = []
-            for file in files:
-                filepath = str(png_dir) + "/" + file
-                if file.endswith("png"):
-                    png_files.append(file)
-                if file.endswith("json"):
-                    png_meta_file = file
-            camera_file = get_camera_file(prefix, input_dir)  # need to implement
-            print(png_files)
-            camera_path = input_dir / camera_file if camera_file else None
-            for file in png_files:
+    tuples = parse_png_dir(filenames)
+    sorted_tuples = sorted(tuples.keys(), key=lambda x: x[0])
+    obskey_map = labelObservations(sort_obskeys(file_order, sorted_tuples))["data"]
+    print(obskey_map)
+
+    for obskey, obs_list in obskey_map.items():
+        for obs in obs_list:
+            obj = tuples[obs]
+            camera_file = (
+                input_dir / obj["camera_settings"][0]
+                if len(obj["camera_settings"])
+                else None
+            )
+            # json_file = png_dir / obj["json"][0] if len(obj["json"]) else None
+            json_file = png_dir / obj["json"][0]
+
+            for file in obj["png"]:
                 try:
                     params = convert_file_fits(
                         png_path=png_dir / file,
-                        cmr_path=camera_path,
+                        cmr_path=camera_file,
                         output_path=output_dir / obskey,
-                        meta_path=png_dir / png_meta_file,
+                        meta_path=json_file,
                         params=params,
                     )
                     success_count += 1
@@ -92,48 +113,9 @@ def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
                     fail_count += 1
                     raise
 
-    return
+    print(obskey_map)
 
-    groups = group_files_by_prefix(png_dir)
-
-    for prefix, files in groups.items():
-        for file in files:
-            filepath = str(png_dir) + "/" + file
-            if file.endswith(".png") and (not "WV" in file):
-                stacked_png_file = Path(filepath)
-            if file.endswith("WV.png"):
-                sharpened_png_file = Path(filepath)
-            if file.endswith(".json"):
-                png_meta_file = Path(filepath)
-
-        camera_file = get_camera_file(prefix, input_dir)  # need to implement
-
-        if not stacked_png_file:
-            logger.error("could not find stacked file for " + prefix)
-
-        files_to_process = {
-            "stacked": stacked_png_file,
-            "sharpened": sharpened_png_file,
-        }
-
-        for file_type, file in files_to_process.items():
-            if not file:
-                # logger.error(f"could not find {file_type} file for {prefix}")
-                continue
-            try:
-                params = convert_file_fits(
-                    png_path=file,
-                    cmr_path=camera_file,
-                    output_path=output_dir,
-                    meta_path=png_meta_file,
-                    params=params,
-                )
-                success_count += 1
-            except Exception as e:
-                logger.error(f"failed to convert {file} into unprocessed fits: {e}")
-                fail_count += 1
-
-        shutil.copy2("config/config.json", output_dir)
+    shutil.copy2("config/config.json", output_dir)
     duration = time.perf_counter() - start
 
     logger.info(f"files processed: {success_count}")
