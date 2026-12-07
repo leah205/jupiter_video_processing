@@ -21,7 +21,6 @@ params = []
 warnings.filterwarnings("ignore", category=VerifyWarning)
 
 file_order = [
-    "889",
     "656",
     "632",
     "620",
@@ -29,6 +28,7 @@ file_order = [
     "647",
     "620",
     "632",
+    "889",
     "656",
     "685",
     "550",
