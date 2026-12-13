@@ -9,6 +9,23 @@ import python.process_L1Y_helpers as hp
 
 
 def process_L1Y(output_path, processing_mode="656HIA"):
+    """
+
+
+    Purpose
+    Parameters
+    -------------------
+    output_path: str
+        path to parent directory to save new directories in
+    processing_mode: "656HIA" | "889CH4", optional
+
+
+
+    Returns
+    --------------------
+    None
+
+    """
 
     # set up file structure
 

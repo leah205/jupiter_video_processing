@@ -6,7 +6,14 @@ from astropy.coordinates import SkyCoord
 
 
 def getMethaneTransmission(methaneMap, contMap):
+    """
 
+    Parameters
+    -----------------
+
+    Returns
+    -------------
+    """
     return np.array((methaneMap / contMap) * 0.897)
 
 
@@ -20,10 +27,14 @@ def getNH3WaveContData(
     processing_mode="656HIA",
     HIAMap=None,
 ):
-    # (1-X)R632+X*R656), where X=(647 – 632)/(656 – 632)
-    # a = (x) * (IOMap)
-    # b = (1-x) * HIAMap
+    """
 
+    Parameters
+    -----------------
+
+    Returns
+    -------------
+    """
     if processing_mode == "656HIA":
         x = (647 - 632) / (656 - 632)
         a = (1 - x) * (IOMap)
@@ -39,11 +50,13 @@ def getColorFiles(files, processing_mode="656HIA"):
     """
     Gets the mapped color file for each filter
 
-    Parameters:
+    Parameters
+    -----------------
     files (Array[string]): list of file names
     processing_mode: "656HIA" or "889CH4", OPTIONAL
         - determines whether 889 filter is added
-    Returns:
+    Returns
+    -------------
     Array[string]: list of file names
     """
     color_filters = []
@@ -67,7 +80,10 @@ def getFilePairs(files, processing_mode="656HIA"):
 
     Parameters:
     files (Array[string]): list of file names
-    processing_mode: "656HIA" or "889CH4", OPTIONAL
+    processing_mode: "656HIA" or "889CH4
+
+
+    ", OPTIONAL
         - determines what science filters are included
 
     Returns:
@@ -131,6 +147,10 @@ def sumHdrNum(newHdr, hdr1, hdr2, key):
 def averageCoors(newHdr, hdr1, hdr2):
     """
     Averages RA and Dec from headers and put both result into new header
+    Parameters
+    ------------------
+    Returns
+    --------------
 
     """
 
@@ -190,6 +210,14 @@ def createL2FileName(f1, f2):
 
 
 def normalizeBrightness(radianceArr, emissionArr):
+    """
+
+    Parameters
+    -----------------
+
+    Returns
+    -------------
+    """
     rows = radianceArr.shape[1]
     cols = radianceArr.shape[2]
     radianceSum = 0

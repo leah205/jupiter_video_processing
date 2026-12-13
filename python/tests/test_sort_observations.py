@@ -135,7 +135,7 @@ def test_tolerance_boundaries(pos_a, pos_b, gap, should_group):
         (t0, FILE_ORDER[pos_a]),
         (t0 + timedelta(seconds=gap), FILE_ORDER[pos_b]),
     ]
-    result = sort_obskeys(FILE_ORDER, obs)
+    result = sort_obskeys(FILE_ORDER, obs, 120, 60)
     if should_group:
         assert result == [obs]
     else:

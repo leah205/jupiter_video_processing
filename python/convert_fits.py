@@ -13,6 +13,7 @@ from planetmapper.observation import Observation
 
 from python.logger import initialize_logger, logger
 from python.parsing import parse_png_dir
+from python.process_L1Y import process_L1Y
 from python.sort_observations import labelObservations, sort_obskeys
 
 First = True
@@ -116,6 +117,14 @@ def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
     logger.info(f"files failed: {fail_count}")
     logger.info("wrote unprocessed L1 fits files to " + str(output_dir))
     logger.info(f"Duration of processL1X: {duration:.4f} seconds")
+
+
+def run_process_L1Y_batch(output_dir):
+    for obskey_dir in os.listdir(output_dir):
+        dir = os.path.join(output_dir, obskey_dir)
+
+        if os.path.isdir(dir):
+            process_L1Y(dir)
 
 
 def create_observation(input_file, time) -> Observation:
@@ -258,6 +267,9 @@ def run_generate_fits_pipeline():
         run_convert_fits_batch(
             input_dir=video_dir, png_dir=png_dir, output_dir=output_dir
         )
+
+        # run_process_L1Y_batch(output_dir=output_dir)
+        process_L1Y(output_dir / "20260318UTa")
 
 
 if __name__ == "__main__":

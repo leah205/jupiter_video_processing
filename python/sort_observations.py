@@ -20,7 +20,7 @@ def _state_rank(obs_count, total_error, continued, prev_p):
     return (obs_count, total_error, 0 if continued else 1, prev_rank)
 
 
-def sort_obskeys(filter_order, obs_list, expected_gap=120, tolerance=60):
+def sort_obskeys(filter_order, obs_list, expected_gap=120, tolerance=240):
     """
     Group timestamped filter tuples into observations using sequence alignment.
 
