@@ -15,5 +15,21 @@
             "sharpening": "coarse",
             "stack_percentage": 0.5
         }
-    }
+    },
+    "processing_mode": "656HIA",
+    "observation_ordering": [
+    "889",
+    "656",
+    "632",
+    "620",
+    "647",
+    "647",
+    "620",
+    "632",
+    "656",
+    "685",
+    "550",
+    "450"
+]
+
 }

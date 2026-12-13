@@ -21,21 +21,6 @@ params = []
 
 warnings.filterwarnings("ignore", category=VerifyWarning)
 
-file_order = [
-    "656",
-    "632",
-    "620",
-    "647",
-    "647",
-    "620",
-    "632",
-    "889",
-    "656",
-    "685",
-    "550",
-    "450",
-]
-
 
 def get_camera_file(prefix: str, input_dir: Path) -> str | None:
     camera_filename = file = next(
@@ -61,7 +46,9 @@ def group_files_by_prefix(filenames):
     return dict(groups)
 
 
-def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
+def run_convert_fits_batch(
+    input_dir: Path, png_dir: Path, output_dir: Path, observation_ordering: list[str]
+):
     start = time.perf_counter()
     fail_count = 0
     success_count = 0
@@ -73,13 +60,16 @@ def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
         if os.path.isfile(os.path.join(png_dir, filename)):
             filenames.append(filename)
     for filename in os.listdir(input_dir):
-        if os.path.isfile(os.path.join(png_dir, filename)):
-            if filename.endswith("CameraSettings.txt"):
-                filenames.append(filename)
+        if os.path.isfile(os.path.join(png_dir, filename)) and filename.endswith(
+            "CameraSettings.txt"
+        ):
+            filenames.append(filename)
 
     tuples = parse_png_dir(filenames)
     sorted_tuples = sorted(tuples.keys(), key=lambda x: x[0])
-    obskey_map = labelObservations(sort_obskeys(file_order, sorted_tuples))["data"]
+    obskey_map = labelObservations(sort_obskeys(observation_ordering, sorted_tuples))[
+        "data"
+    ]
 
     for obskey, obs_list in obskey_map.items():
         for obs in obs_list:
@@ -260,12 +250,16 @@ def run_generate_fits_pipeline():
         output_dir = Path(config["fits_output_dir"]) / date_string
         video_dir = Path(config["video_input_dir"]) / date_string  # pyright: ignore[reportAny]
         png_dir = Path(config["png_output_dir"]) / date_string
+        observation_ordering = config["observation_ordering"]
 
         os.makedirs(output_dir, exist_ok=True)
 
         # processL1X
         run_convert_fits_batch(
-            input_dir=video_dir, png_dir=png_dir, output_dir=output_dir
+            input_dir=video_dir,
+            png_dir=png_dir,
+            output_dir=output_dir,
+            observation_ordering=observation_ordering,
         )
 
         # run_process_L1Y_batch(output_dir=output_dir)
