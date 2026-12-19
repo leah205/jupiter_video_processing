@@ -36,13 +36,20 @@ def getNH3WaveContData(
     -------------
     """
     if processing_mode == "656HIA":
+        if not HIAMap or not IOMap or not NH3Map:
+            raise Exception(
+                "Missing required filters for computing NH3 transmission map"
+            )
         x = (647 - 632) / (656 - 632)
         a = (1 - x) * (IOMap)
         b = x * HIAMap
         return 0.964 * NH3Map / (a + b)
     elif processing_mode == "889CH4":
-        print(NH3Map.size)
-        print(IOMap.size)
+        if not HIAMap or not IOMap or not NH3Map:
+            raise Exception(
+                "Missing required filters for computing NH3 transmission map"
+            )
+
         return 0.964 * (NH3Map / IOMap)
 
 
@@ -179,34 +186,39 @@ def avgData(extension, f1, f2):
     return np.array((data1 + data2) / 2)
 
 
-def createL1FileName(f1, f2):
-    """
-    Creates file name for calibrated L1 map file
-    Parameters:
-    f1(string): file name
-    f2(string): file name
-    Returns:
-    string: file name with date averaged from inputs and L1 Map suffix inserted
-    """
+def createL1FileName(filter, date_prefix):
+    fnout = date_prefix + "-Jupiter_" + filter + "_L1Map.fits"
+    return fnout
+
+
+def createL2Filename(date_prefix):
+    fnout = date_prefix + "-Jupiter_Map_L2T" + filter + ".fits"
+    return fnout
+
+
+def get_filter(file):
+    filterIndex = file.find("Jupiter_") + 8
+    filter = file[filterIndex : file.find("-", filterIndex)]
+    return filter
+
+
+def get_avg_date_prefix(f1, f2):
     f1Seconds = str(int((float(f1[16]) * 0.1) * 60)).zfill(2)
     f2Seconds = str(int((float(f2[16]) * 0.1) * 60)).zfill(2)
     fileDate = averageDates(f1[:15] + f1Seconds, f2[:15] + f2Seconds, "%Y-%m-%d-%H%M%S")
     seconds = str(int((float(fileDate[16:]) / 60) * 10))
-    filterIndex = f1.find("Jupiter_") + 8
-    filter = f1[filterIndex : f1.find("-", filterIndex)]
-    fnout = fileDate[:15] + "_" + seconds + "-Jupiter_" + filter + "_L1Map.fits"
-    return fnout
+    return fileDate[:15] + "_" + seconds
 
 
-def createL2FileName(f1, f2):
-    filterIndex = f1.find("Jupiter_") + 8
-    filter = f1[filterIndex + 3 : f1.find("-", filterIndex)]
-    f1Seconds = str(int((float(f1[16]) * 0.1) * 60)).zfill(2)
-    f2Seconds = str(int((float(f2[16]) * 0.1) * 60)).zfill(2)
-    fileDate = averageDates(f1[:15] + f1Seconds, f2[:15] + f2Seconds, "%Y-%m-%d-%H%M%S")
-    seconds = str(int((float(fileDate[16:]) / 60) * 10))
-    fnout = fileDate[:15] + "_" + seconds + "-Jupiter_Map_L2T" + filter + ".fits"
-    return fnout
+# def createL2FileName(f1, f2):
+#     filterIndex = f1.find("Jupiter_") + 8
+#     filter = f1[filterIndex + 3 : f1.find("-", filterIndex)]
+#     f1Seconds = str(int((float(f1[16]) * 0.1) * 60)).zfill(2)
+#     f2Seconds = str(int((float(f2[16]) * 0.1) * 60)).zfill(2)
+#     fileDate = averageDates(f1[:15] + f1Seconds, f2[:15] + f2Seconds, "%Y-%m-%d-%H%M%S")
+#     seconds = str(int((float(fileDate[16:]) / 60) * 10))
+#     fnout = fileDate[:15] + "_" + seconds + "-Jupiter_Map_L2T" + filter + ".fits"
+#     return fnout
 
 
 def normalizeBrightness(radianceArr, emissionArr):

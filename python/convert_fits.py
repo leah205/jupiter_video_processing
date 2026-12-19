@@ -48,7 +48,6 @@ def create_observation(input_file: Path, time: str) -> Observation:
 
 
     """
-    print(time)
     observation = planetmapper.Observation(
         path=str(input_file), target="jupiter", utc=time
     )
@@ -282,7 +281,7 @@ def run_generate_fits_pipeline():
                         fail_count += 1
 
         shutil.copy2("config/config.json", output_dir)
-        duration = time.perf_counter() - start
+        duration: float = time.perf_counter() - start
 
         logger.info(f"files processed: {success_count}")
         logger.info(f"files failed: {fail_count}")
