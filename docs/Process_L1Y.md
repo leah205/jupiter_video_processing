@@ -30,7 +30,7 @@ where 0.897 is an empirical calibration coefficient.
 
 Ammonia transmission is calculated using one of two processing modes:
 
-**656HIA:** Estimates the continuum brightness at 647 nm (NH₃ absorption band) using a weighted average of the 632 nm (IO) and 656 nm (HIA) reference images.
+**656HIA:** Estimates the continuum brightness at 647 nm (NH₃ absorption band) using a weighted average of the 632 nm (OI) and 656 nm (HIA) reference images.
 
 $$
 T_{NH_3} =
@@ -41,10 +41,10 @@ $$
 
 where $x=0.625$.
 
-**889CH4:** Uses the 632 nm (IOMap) image directly as the continuum reference:
+**889CH4:** Uses the 632 nm (OIMap) image directly as the continuum reference:
 
 $$
-T_{NH_3} = 0.964 \cdot \frac{\mathrm{NH3Map}}{\mathrm{IOMap}}
+T_{NH_3} = 0.964 \cdot \frac{\mathrm{NH3Map}}{\mathrm{OIMap}}
 $$
 
 where 0.964 is an empirical calibration coefficient.
@@ -84,4 +84,3 @@ f_{CH_4} \cdot
 \cdot 10^6
 $$
 
-The resulting ammonia mole fraction is expressed in parts per million (ppm).
