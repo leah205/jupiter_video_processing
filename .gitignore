@@ -17,4 +17,5 @@ video_data/
 png_data/
 __pycache__/
 pyrightconfig.json
+pyproject.toml
 # registax/
