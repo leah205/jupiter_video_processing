@@ -4,6 +4,7 @@ from pathlib import Path
 
 from python.convert_fits import run_generate_fits_pipeline
 from python.logger import initialize_logger, logger
+from python.process_L1Y import run_process_l1y_pipeline
 
 PROJECT_DIR = Path(".")
 EXECUTABLE = PROJECT_DIR / "build" / "jupiter"
@@ -15,6 +16,7 @@ def run_pipeline():
     _ = subprocess.run([str(EXECUTABLE)], check=True)
 
     run_generate_fits_pipeline()
+    run_process_l1y_pipeline()
     duration = time.perf_counter() - start
     logger.info("")
     logger.info(f"total duration of pipeline: {duration:.4f} seconds")

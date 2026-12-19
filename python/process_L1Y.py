@@ -9,10 +9,23 @@ import python.cloud_pressure as cp
 import python.process_L1Y_helpers as hp
 from python.logger import initialize_logger, logger
 
-# def process_L1Y(output_path, processing_mode="656HIA"):
-
 
 def save_l12_rgb_fits(input_path: Path, output_path: Path):
+    """
+    Creates L1 and L2 files for RGB fits from unprocessed L1. L1 files are the same as unprocessed,
+    L2 files have normalized brightness
+
+    Parameters
+    ---------------
+    input_path: Path
+        - path to unprocessed l1 file from root
+    output_path: Path
+        - path to directory with L1/L2 folders to save outputs
+
+    Returns
+    ---------------
+    None
+    """
     file = input_path.split("/")[-1]
     hdul = fits.open(input_path)
     fnout = file[:32] + "_L1Map.fits"
@@ -23,6 +36,20 @@ def save_l12_rgb_fits(input_path: Path, output_path: Path):
 
 
 def create_l1_sci_fits(p1: Path, p2: Path):
+    """
+    Creates averaged L1 fits file from pair of filter observations in sequence
+
+    Parameters
+    ----------
+    p1: path
+        - path to unprocessed fits file for first file in pair
+    p2: path
+            - path to unprocessed fits file for fsecond file in pair
+
+    Returns
+    --------
+    HDUList for fits with averaged data
+    """
     f1, f2 = p1.name, p2.name
     hdul1 = fits.open(p1)
     hdul2 = fits.open(p2)
@@ -79,14 +106,15 @@ def create_l1_sci_fits(p1: Path, p2: Path):
 
 def process_L1Y(output_path, processing_mode="656HIA"):
     """
-
-
     Purpose
+    Creates and saves L1, L2, and L3 fits files for an observation
+
     Parameters
     -------------------
     output_path: str
-        path to parent directory to save new directories in
+        - path to parent directory to save new directories in
     processing_mode: "656HIA" | "889CH4", optional
+        - Specifies which filters are used as continuum for calculating ammonia transmission map
 
 
 
@@ -99,18 +127,19 @@ def process_L1Y(output_path, processing_mode="656HIA"):
     # set up file structure
 
     PMpath = str(output_path)
+    unprocessed_dir = PMpath + "/unprocessed_L1"
     os.makedirs(PMpath + "/L1", exist_ok=True)
     os.makedirs(PMpath + "/L2", exist_ok=True)
     os.makedirs(PMpath + "/L3", exist_ok=True)
 
-    files = [file for file in os.listdir(PMpath + "/unprocessed_L1") if "map" in file]
+    files = [file for file in os.listdir(unprocessed_dir) if "map" in file]
     filePairs = hp.getFilePairs(files, processing_mode=processing_mode)
     colorFiles = hp.getColorFiles(files, processing_mode=processing_mode)
     print(colorFiles)
 
     # create L1 and L2 fits files for rgb filters
     for file in colorFiles:
-        save_l12_rgb_fits(PMpath + "/unprocessed_L1/" + file, PMpath)
+        save_l12_rgb_fits(unprocessed_dir + "/" + file, PMpath)
 
     # create L1 files for scientific filters
     print("@@@@@@@@ filePairs=", filePairs)
@@ -121,7 +150,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         date_prefix = hp.get_avg_date_prefix(f1, f2)
         fnout = hp.createL1FileName(filter, date_prefix)
         hdul = create_l1_sci_fits(
-            PMpath + "/unprocessed_L1/" + f1, PMpath + "/unprocessed_L1" + f2
+            unprocessed_dir + "/" + f1, unprocessed_dir + "/" + f2
         )
         hdul.writeto(PMpath + "/L1/" + fnout, overwrite=True)
         l1SciFiles.append((filter, date_prefix, hdul))
@@ -211,9 +240,7 @@ def run_process_l1y_pipeline():
         date_string = config["date_string"]
         output_dir = Path(config["fits_output_dir"]) / date_string
 
-        processing_mode = (
-            config["processing_mode"] if "processing_mode" in config else None
-        )
+        processing_mode = config.get("processing_mode", None)
         logger.info("running processL1Y on: " + str(output_dir))
 
         if not processing_mode:
@@ -227,8 +254,7 @@ def run_process_l1y_pipeline():
             full_path = os.path.join(output_dir, obskey)
             if not os.path.isdir(full_path):
                 continue
-            print(obskey)
-            continue
+
             try:
                 process_L1Y(output_dir / obskey, processing_mode)
                 success_count += 1

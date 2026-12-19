@@ -23,7 +23,7 @@ def getNH3Calibration():
 
 def getNH3WaveContData(
     NH3Map,
-    IOMap,
+    OIMap,
     processing_mode="656HIA",
     HIAMap=None,
 ):
@@ -31,37 +31,45 @@ def getNH3WaveContData(
 
     Parameters
     -----------------
+    NH3Map: np ndarray
+        - map of normalized pixel radiance in 647NH3 band
+    OIMap: np ndarray
+        - map of normalized pixel radiance in 632OI band
+    processing_mode: "656HIA" | "889CH4"
+        - 656HIA estimates continuum brightness using OI and HIA, 889CH4 uses OI map directly
+
 
     Returns
     -------------
     """
     if processing_mode == "656HIA":
-        if not HIAMap or not IOMap or not NH3Map:
+        if not HIAMap or not OIMap or not NH3Map:
             raise Exception(
                 "Missing required filters for computing NH3 transmission map"
             )
         x = (647 - 632) / (656 - 632)
-        a = (1 - x) * (IOMap)
+        a = (1 - x) * (OIMap)
         b = x * HIAMap
         return 0.964 * NH3Map / (a + b)
     elif processing_mode == "889CH4":
-        if not HIAMap or not IOMap or not NH3Map:
+        if not HIAMap or not OIMap or not NH3Map:
             raise Exception(
                 "Missing required filters for computing NH3 transmission map"
             )
 
-        return 0.964 * (NH3Map / IOMap)
+        return 0.964 * (NH3Map / OIMap)
 
 
 def getColorFiles(files, processing_mode="656HIA"):
     """
-    Gets the mapped color file for each filter
+    Gets all fits map file names in list that contain rgb filters
 
     Parameters
-    -----------------
-    files (Array[string]): list of file names
-    processing_mode: "656HIA" or "889CH4", OPTIONAL
-        - determines whether 889 filter is added
+    -----------
+    files: list[str]
+        -list of fits filenames
+    processing_mode: "656HIA" | "889CH4"
+
     Returns
     -------------
     Array[string]: list of file names
@@ -208,17 +216,6 @@ def get_avg_date_prefix(f1, f2):
     fileDate = averageDates(f1[:15] + f1Seconds, f2[:15] + f2Seconds, "%Y-%m-%d-%H%M%S")
     seconds = str(int((float(fileDate[16:]) / 60) * 10))
     return fileDate[:15] + "_" + seconds
-
-
-# def createL2FileName(f1, f2):
-#     filterIndex = f1.find("Jupiter_") + 8
-#     filter = f1[filterIndex + 3 : f1.find("-", filterIndex)]
-#     f1Seconds = str(int((float(f1[16]) * 0.1) * 60)).zfill(2)
-#     f2Seconds = str(int((float(f2[16]) * 0.1) * 60)).zfill(2)
-#     fileDate = averageDates(f1[:15] + f1Seconds, f2[:15] + f2Seconds, "%Y-%m-%d-%H%M%S")
-#     seconds = str(int((float(fileDate[16:]) / 60) * 10))
-#     fnout = fileDate[:15] + "_" + seconds + "-Jupiter_Map_L2T" + filter + ".fits"
-#     return fnout
 
 
 def normalizeBrightness(radianceArr, emissionArr):
