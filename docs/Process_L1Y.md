@@ -84,3 +84,10 @@ f_{CH_4} \cdot
 \cdot 10^6
 $$
 
+## Error Handling
+
+The pipeline is designed to be resilient to missing files and incomplete data. If headers are mising in the input data, these headings will not
+be present in the processed fits files. If one rgb file or two scientific data files are missing, the L1 and L2 files for the corresponding filter will be absent. If one scientific filter in the pair is missing, these files will be based solely on the data from the scientific file present. Additionally, Since some of the L2 and L3 files for CH4, NH3, ammonia mole fraction, and cloud pressure rely on other filters for processing, these files will be absent if any of the filters used for their processing are absent. In any of these cases warnings will be found in `LogFile.txt' inside of the output directory. 
+
+
+

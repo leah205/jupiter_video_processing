@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from astropy.io import fits
+from astropy.io.fits.hdu.image import ImageHDU
 
 import python.cloud_pressure as cp
 import python.process_L1Y_helpers as hp
@@ -61,7 +62,7 @@ def create_l1_sci_fits(p1: Path, p2: Path):
     lonArr = fits.ImageHDU(hdul1[1].data)
     latArr = fits.ImageHDU(hdul2[2].data)
 
-    incidenceArr = fits.ImageHDU(hp.avgData(3, hdul1, hdul2))
+    incidenceArr: ImageHDU = fits.ImageHDU(hp.avgData(3, hdul1, hdul2))
     emissionArr = fits.ImageHDU(hp.avgData(4, hdul1, hdul2))
     # average radiance
 
