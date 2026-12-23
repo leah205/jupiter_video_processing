@@ -4,6 +4,17 @@ import astropy.units as u
 import numpy as np
 from astropy.coordinates import SkyCoord
 
+FILTERS = [
+    "620CH4",
+    "647NH3",
+    "656HIA",
+    "632OI",
+    "685NIR",
+    "550GRN",
+    "450BLU",
+    "889CH4",
+]
+
 
 def getMethaneTransmission(methaneMap, contMap):
     """
@@ -14,7 +25,7 @@ def getMethaneTransmission(methaneMap, contMap):
     Returns
     -------------
     """
-    return np.array((methaneMap / contMap) * 0.897)
+    return np.array((np.asarray(methaneMap) / np.asarray(contMap)) * 0.897)
 
 
 def getNH3Calibration():
@@ -52,7 +63,7 @@ def getNH3WaveContData(
         b = x * HIAMap
         return 0.964 * NH3Map / (a + b)
     elif processing_mode == "889CH4":
-        if not HIAMap or not OIMap or not NH3Map:
+        if not OIMap or not NH3Map:
             raise Exception(
                 "Missing required filters for computing NH3 transmission map"
             )
@@ -81,12 +92,17 @@ def getColorFiles(files, processing_mode="656HIA"):
         color_filters = ["NIR", "GRN", "BLU", "889CH4"]
 
     res = []
+    present_filters = []
     for filter in color_filters:
         for file in files:
             if filter in file and "map.fits" in file:
                 res.append(file)
+                present_filters.append(filter)
+    missing_filters = [
+        filter for filter in color_filters if (not filter in present_filters)
+    ]
 
-    return res
+    return res, missing_filters
 
 
 def getFilePairs(files, processing_mode="656HIA"):
@@ -111,15 +127,44 @@ def getFilePairs(files, processing_mode="656HIA"):
         science_filters = ["632OI", "620CH4", "647NH3"]
 
     res = []
+    incomplete_filters = []
+    missing_filters = []
+    print(science_filters)
     for filter in science_filters:
         filePair = []
         for file in files:
             if filter in file and "map.fits" in file:
                 filePair.append(file)
+
         if len(filePair) == 1:  ##!!!SMH handling of missing file in file pair
-            filePair.append(file)  ##!!!reuse the same file twice
-        res.append(filePair)
-    return res
+            filePair.append(filePair[0])  ##!!!reuse the same file twice
+            incomplete_filters.append(filter)
+        if len(filePair):
+            res.append(filePair)
+        else:
+            missing_filters.append(filter)
+        print(filePair)
+        print(len(filePair))
+
+    return res, missing_filters, incomplete_filters
+
+
+def setCombinedHeader(hdr, hdr1, hdr2, key_list, create_new_key):
+    """
+    For each key in the list, sets output header to the result of the operation function on hdr1 and hdr2, if
+    they both exist
+
+    Parameters
+    -------------------
+
+    Returns
+    ---------------------
+    None
+    """
+    for key in key_list:
+        if not key in hdr1 or not key in hdr2:
+            continue
+        hdr[key] = create_new_key(hdr1[key], hdr2[key])
 
 
 def averageDates(datestr1, datestr2, format):
@@ -138,24 +183,24 @@ def averageDates(datestr1, datestr2, format):
     return avgDate.strftime(format)
 
 
-def averageCameraDates(newHdr, hdr1, hdr2, key):
+# def averageCameraDates(newHdr, hdr1, hdr2, key):
 
-    prefix = "HIERARCH SHRPCAP "
-
-    newHdr[prefix + key] = (
-        averageDates(hdr1[prefix + key], hdr2[prefix + key], "%Y-%m-%dT%H:%M:%S.%f")
-        + "Z"
-    )
+#     prefix = "HIERARCH SHRPCAP "
+#     if (prefix + key) in hdr1 and (prefix + key) in hdr2:
+#         newHdr[prefix + key] = (
+#             averageDates(hdr1[prefix + key], hdr2[prefix + key], "%Y-%m-%dT%H:%M:%S.%f")
+#             + "Z"
+#         )
 
 
 def averageHdrNum(newHdr, hdr1, hdr2, key):
-
-    newHdr[key] = (float(hdr1[key]) + float(hdr2[key])) / 2.0  ## Hill 3/1/2026
+    if (key) in hdr1 and (key) in hdr2:
+        newHdr[key] = (float(hdr1[key]) + float(hdr2[key])) / 2.0  ## Hill 3/1/2026
 
 
 def sumHdrNum(newHdr, hdr1, hdr2, key):
-
-    newHdr[key] = hdr1[key] + hdr2[key]
+    if (key) in hdr1 and (key) in hdr2:
+        newHdr[key] = hdr1[key] + hdr2[key]
 
 
 # finds midpoint
@@ -168,6 +213,13 @@ def averageCoors(newHdr, hdr1, hdr2):
     --------------
 
     """
+    if (
+        not "HIERARCH SHRPCAP RA" in hdr1
+        or not "HIERARCH SHRPCAP RA" in hdr2
+        or not "HIERARCH SHRPCAP Dec" in hdr1
+        or not "HIERARCH SHRPCAP RA" in hdr2
+    ):
+        return
 
     ra1 = hdr1["HIERARCH SHRPCAP RA"]
     ra2 = hdr2["HIERARCH SHRPCAP RA"]
@@ -196,18 +248,17 @@ def avgData(extension, f1, f2):
 
 def createL1FileName(filter, date_prefix):
     fnout = date_prefix + "-Jupiter_" + filter + "_L1Map.fits"
+    print(fnout)
     return fnout
 
 
-def createL2Filename(date_prefix):
+def createL2Filename(date_prefix, filter):
     fnout = date_prefix + "-Jupiter_Map_L2T" + filter + ".fits"
     return fnout
 
 
-def get_filter(file):
-    filterIndex = file.find("Jupiter_") + 8
-    filter = file[filterIndex : file.find("-", filterIndex)]
-    return filter
+def get_filter(filename):
+    return next((filter for filter in FILTERS if filter in filename), None)
 
 
 def get_avg_date_prefix(f1, f2):

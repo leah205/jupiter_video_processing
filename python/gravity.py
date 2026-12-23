@@ -26,7 +26,7 @@ def gravity(planet="Jupiter"):
 
     latindx = 0
     for lat in lats:
-        print(latindx, lat)
+        # print(latindx, lat)
         garr[latindx, 0] = (100 * G * M) / (
             Re**2 * (1 - epsilon * np.sin(np.deg2rad(lat)) ** 2)
         ) - 4 * (np.pi**2) * Re * (1 - epsilon * np.sin(np.deg2rad(lat)) ** 2) * np.cos(

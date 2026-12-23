@@ -102,6 +102,7 @@ def add_metadata(observation: Observation, cmr_path: Path, meta_path: Path | Non
     with open(str(cmr_path), "r") as cf:
         for line in cf:
             pair = line.strip()
+
             if "iOptron" in pair:
                 startIndex = pair.index("=")
                 commaIndex = pair.find(",", startIndex)
