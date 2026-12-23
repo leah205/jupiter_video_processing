@@ -49,6 +49,7 @@ The input directory should contain a subdirectory named according to the `date_s
 
   Example: `2026-11-10-1036_0-Jupiter_889CH4.avi`
 
+
 - **Camera metadata files:** Corresponding metadata files using the same filename format, but with the `.CameraSettings.txt` suffix instead of `.avi`.
 
   Example: `2026-11-10-1036_0-Jupiter_889CH4.CameraSettings.txt`
