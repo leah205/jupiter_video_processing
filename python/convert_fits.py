@@ -12,6 +12,8 @@ from astropy.io.fits.verify import VerifyWarning
 from planetmapper.observation import Observation
 
 from python.logger import initialize_logger, logger
+from python.parsing import parse_png_dir
+from python.sort_observations import labelObservations, sort_obskeys
 
 First = True
 params = []
@@ -19,92 +21,33 @@ params = []
 warnings.filterwarnings("ignore", category=VerifyWarning)
 
 
-def get_camera_file(prefix: str, input_dir: Path) -> Path | None:
-    camera_filename = file = next(
-        (
-            f
-            for f in os.listdir(input_dir)
-            if f.startswith(prefix) and f.endswith("CameraSettings.txt")
-        ),
-        None,
-    )
-    if not camera_filename:
-        return None
-    return input_dir / camera_filename
-
-
-def group_files_by_prefix(folder):
+def group_files_by_prefix(filenames):
     groups = defaultdict(list)
 
-    for filename in os.listdir(folder):
-        filepath = os.path.join(folder, filename)
-
-        if os.path.isfile(filepath):
-            prefix = filename[:15]
-            groups[prefix].append(filename)
+    for filename in filenames:
+        prefix = filename[:15]
+        groups[prefix].append(filename)
 
     return dict(groups)
 
 
-def run_convert_fits_batch(input_dir: Path, png_dir: Path, output_dir: Path):
-    start = time.perf_counter()
-    fail_count = 0
-    success_count = 0
-    params = None
-    png_meta_file = None
-    stacked_png_file = None
-    sharpened_png_file = None
-    logger.info("running processL1X on: " + str(png_dir))
-
-    groups = group_files_by_prefix(png_dir)
-
-    for prefix, files in groups.items():
-        for file in files:
-            filepath = str(png_dir) + "/" + file
-            if file.endswith(".png") and (not "WV" in file):
-                stacked_png_file = Path(filepath)
-            if file.endswith("WV.png"):
-                sharpened_png_file = Path(filepath)
-            if file.endswith(".json"):
-                png_meta_file = Path(filepath)
-
-        camera_file = get_camera_file(prefix, input_dir)  # need to implement
-
-        if not stacked_png_file:
-            logger.error("could not find stacked file for " + prefix)
-
-        files_to_process = {
-            "stacked": stacked_png_file,
-            "sharpened": sharpened_png_file,
-        }
-
-        for file_type, file in files_to_process.items():
-            if not file:
-                # logger.error(f"could not find {file_type} file for {prefix}")
-                continue
-            try:
-                params = convert_file_fits(
-                    png_path=file,
-                    cmr_path=camera_file,
-                    output_path=output_dir,
-                    meta_path=png_meta_file,
-                    params=params,
-                )
-                success_count += 1
-            except Exception as e:
-                logger.error(f"failed to convert {file} into unprocessed fits: {e}")
-                fail_count += 1
-
-        shutil.copy2("config/config.json", output_dir)
-    duration = time.perf_counter() - start
-
-    logger.info(f"files processed: {success_count}")
-    logger.info(f"files failed: {fail_count}")
-    logger.info("wrote unprocessed L1 fits files to " + str(output_dir))
-    logger.info(f"Duration of processL1X: {duration:.4f} seconds")
+def create_observation(input_file: Path, time: str) -> Observation:
+    """
+    Runs planetmapper on an input file and creates observation and removes unnecessary backplanes
 
 
-def create_observation(input_file, time) -> Observation:
+    Parameters
+    -----------------
+    input_file: Path
+    time: str
+        - format: YYYY-MM-DDTHHMM
+
+    Returns
+    ------------------
+    Planetmapper observation
+
+
+    """
     observation = planetmapper.Observation(
         path=str(input_file), target="jupiter", utc=time
     )
@@ -135,9 +78,19 @@ def create_observation(input_file, time) -> Observation:
     return observation
 
 
-def add_metadata(
-    observation: Observation, cmr_path: Path | None, meta_path: Path | None
-):
+def add_metadata(observation: Observation, cmr_path: Path, meta_path: Path | None):
+    """
+    Parses camera settings and video processing metadata files and add metadata into header
+
+    Parameters
+    ------------------
+    observation: Observation
+    cmr_path: Path
+    meta_path: Path
+
+    Returns
+    ------------------
+    """
     stack_num = 0
     if meta_path:
         with open(meta_path, "r") as metadata_file:
@@ -146,44 +99,42 @@ def add_metadata(
     else:
         logger.warning("failed to add some headers:" + str(meta_path) + " not found")
 
-    if cmr_path:
-        with open(str(cmr_path), "r") as cf:
-            for line in cf:
-                pair = line.strip()
-                if "iOptron" in pair:
-                    startIndex = pair.index("=")
-                    commaIndex = pair.find(",", startIndex)
-                    value1 = pair[startIndex + 4 : commaIndex]
-                    value2 = pair[pair.find("=", commaIndex) + 1 :]
-                    observation.append_to_header(
-                        "SHRPCAP RA", formatType(value1), hierarch_keyword=False
-                    )
-                    observation.append_to_header(
-                        "SHRPCAP Dec", formatType(value2), hierarch_keyword=False
-                    )
+    with open(str(cmr_path), "r") as cf:
+        for line in cf:
+            pair = line.strip()
 
-                elif "=" in pair:
-                    key = pair[: pair.index("=")]
-                    value = pair[pair.index("=") + 1 :]
-                    observation.append_to_header(
-                        "SHRPCAP " + key, formatType(value), hierarch_keyword=False
-                    )
-                    if key == "Exposure" and stack_num:
-                        print(value)
-                        exposure_ms = 0
-                        if not "ms" in value:
-                            exposure_s = float(value.split("s")[0])
-                            observation.header["Total_Exposure"] = (
-                                str(stack_num * exposure_s) + "s"
-                            )
-                        else:
-                            exposure_ms = float(value.split("ms")[0])
-                            observation.header["Total_Exposure"] = (
-                                str(stack_num * exposure_ms) + "ms"
-                            )
+            if "iOptron" in pair:
+                startIndex = pair.index("=")
+                commaIndex = pair.find(",", startIndex)
+                value1 = pair[startIndex + 4 : commaIndex]
+                value2 = pair[pair.find("=", commaIndex) + 1 :]
+                observation.append_to_header(
+                    "SHRPCAP RA", formatType(value1), hierarch_keyword=False
+                )
+                observation.append_to_header(
+                    "SHRPCAP Dec", formatType(value2), hierarch_keyword=False
+                )
 
-    else:
-        logger.warning("failed to add some headers:" + str(cmr_path) + " not found")
+            elif "=" in pair:
+                key = pair[: pair.index("=")]
+                value = pair[pair.index("=") + 1 :]
+                observation.append_to_header(
+                    "SHRPCAP " + key, formatType(value), hierarch_keyword=False
+                )
+                if key == "Exposure" and stack_num:
+                    print(value)
+                    exposure_ms = 0
+                    if not "ms" in value:
+                        exposure_s = float(value.split("s")[0])
+                        observation.header["Total_Exposure"] = (
+                            str(stack_num * exposure_s) + "s"
+                        )
+                    else:
+                        exposure_ms = float(value.split("ms")[0])
+                        observation.header["Total_Exposure"] = (
+                            str(stack_num * exposure_ms) + "ms"
+                        )
+
     observation.header["NUMSTACK"] = stack_num
 
 
@@ -192,11 +143,40 @@ def convert_file_fits(
     cmr_path: Path | None,
     output_path: Path,
     meta_path: Path | None,
-    params,
+    params: tuple | None,
 ) -> tuple[float, float, float, float] | Any:
+    """
+    Purpose
+    --------------
+    Creates mapped and unmapped fits files for each png and adds metadata into header
+
+
+    params is only calculated if it does not already exist (first file). Each observation disc parameters from a batch (on a single day)
+    should be the same.
+
+    Parameters
+    ------------
+    cmr_path: Path | None
+        - path from root directory to CameraSettings file
+    output_path: Path
+            - path from root to folder to save fits file
+    meta_path: Path | None
+            - path from root directory to json file with video processing metadata
+    params: tuple | None
+            - disc parameters for observation date
+
+
+    Returns
+    -----------
+    params value used to fit the disc and orient jupiter
+
+    """
     fn = png_path.name
     time = fn[0:10] + "T" + fn[11:13] + ":" + fn[13:15]
     observation = create_observation(png_path, time)
+
+    if not cmr_path:
+        raise Exception("Camera settings not found")
 
     if not params:
         coords = observation.run_gui()
@@ -229,22 +209,86 @@ def formatType(value):
     return value.strip()
 
 
-if __name__ == "__main__":
+def run_generate_fits_pipeline():
+    """
+    Creates mapped and unmapped fits files from png files for all observations in a single date and outputs them sorted by observations
+
+    """
+    initialize_logger()
+
+    # parse configuration
     with open(file="config/config.json", mode="r") as config_json:
         config = json.load(config_json)
         date_string = config["date_string"]
         output_dir = Path(config["fits_output_dir"]) / date_string
         video_dir = Path(config["video_input_dir"]) / date_string  # pyright: ignore[reportAny]
         png_dir = Path(config["png_output_dir"]) / date_string
-        log_file = Path(config["log_file"])
+        observation_ordering = config["observation_ordering"]
 
         os.makedirs(output_dir, exist_ok=True)
+        start = time.perf_counter()
+        fail_count = 0
+        success_count = 0
+        params = None
+        logger.info("running processL1X on: " + str(png_dir))
+        filenames = []
 
-        initialize_logger(str(log_file))
-        logger.info("")
-        logger.info("")
+        # compile list of input camera metadata and png files
+        for filename in os.listdir(png_dir):
+            if os.path.isfile(os.path.join(png_dir, filename)):
+                filenames.append(filename)
+        for filename in os.listdir(video_dir):
+            if os.path.isfile(os.path.join(video_dir, filename)) and filename.endswith(
+                "CameraSettings.txt"
+            ):
+                filenames.append(filename)
 
-        # processL1X
-        run_convert_fits_batch(
-            input_dir=video_dir, png_dir=png_dir, output_dir=output_dir
-        )
+        # group together all input files for a single video
+        tuples = parse_png_dir(filenames)
+        sorted_tuples = sorted(tuples.keys(), key=lambda x: x[0])
+
+        # sort into observations
+        obskey_map = labelObservations(
+            sort_obskeys(observation_ordering, sorted_tuples)
+        )["data"]
+
+        for obskey, obs_list in obskey_map.items():
+            for obs in obs_list:
+                obj = tuples[obs]
+
+                camera_file = (
+                    video_dir / obj["camera_settings"][0]
+                    if len(obj["camera_settings"])
+                    else None
+                )
+
+                json_file = png_dir / obj["json"][0]
+
+                for file in obj["png"]:
+                    try:
+                        params = convert_file_fits(
+                            png_path=png_dir / file,
+                            cmr_path=camera_file,
+                            output_path=output_dir / obskey,
+                            meta_path=json_file,
+                            params=params,
+                        )
+                        success_count += 1
+                    except Exception as e:
+                        logger.error(
+                            f"failed to convert {file} into unprocessed fits: {e}",
+                            stacklevel=2,
+                        )
+                        fail_count += 1
+
+        shutil.copy2("config/config.json", output_dir)
+        duration: float = time.perf_counter() - start
+
+        logger.info(f"files processed: {success_count}")
+        logger.info(f"files failed: {fail_count}")
+        logger.info("wrote unprocessed L1 fits files to " + str(output_dir))
+        logger.info(f"Duration of processL1X: {duration:.4f} seconds")
+
+
+if __name__ == "__main__":
+    run_generate_fits_pipeline()

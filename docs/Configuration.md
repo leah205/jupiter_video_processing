@@ -27,6 +27,10 @@ The available configuration parameters are described below:
 
 - **`run_sharpening`**: Boolean specifying whether wavelet-sharpened PNG files should be generated during the video processing stage. Defaults to `false` if omitted.
 
+- **`processing_mode`**: "656HIA" or "889CH4". Specifies which filters are used for the continuum reference to calculate the ammonia transmission map
+
+- **`observation_ordering`**: list of strings specifying the ordering of wavelength numbers for the filters in each observation. Used to sort the files into observations.
+
 ### Example Configuration
 
 ```json
@@ -55,6 +59,22 @@ The available configuration parameters are described below:
             "stack_percentage": 0.5,
             "sharpening": "coarse"
         }
-    }
+    },
+    "processing_mode": "656HIA",
+    "observation_ordering": [
+    "889",
+    "656",
+    "632",
+    "620",
+    "647",
+    "647",
+    "620",
+    "632",
+    "656",
+    "685",
+    "550",
+    "450",
+]
+
 }
 ```
