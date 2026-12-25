@@ -2,19 +2,21 @@
 
 # run with: cmake --build build -j
 # reset: cmake --fresh -S . -B build
+cmake_minimum_required(VERSION 3.20)
+project(Jupiter LANGUAGES CXX C)
+
+
+
  enable_testing()
- include(GoogleTest)
 
  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-cmake_minimum_required(VERSION 3.20)
 
 set(BUIL_UT OFF CACHE BOOL "Disable wavelib unit tests")
 
 add_subdirectory(external/wavelib)
 
 
-project(Jupiter LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,6 +46,8 @@ FetchContent_Declare(
   URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
 )
 FetchContent_MakeAvailable(googletest)
+ include(GoogleTest)
+
 
 # Sources
 file(GLOB SOURCES CONFIGURE_DEPENDS
@@ -56,19 +60,6 @@ file(GLOB SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/test.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/test_helpers.cpp"
 )
-
-# find_library(WAVELIB_LIBRARY
-#     NAMES wavelib
-#     PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
-#     REQUIRED
-# )
-
-# find_library(WAUXLIB_LIBRARY
-#     NAMES wauxlib
-#     PATHS "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/build/Bin"
-#     REQUIRED
-# )
-
 
 message(STATUS "Sources: ${SOURCES}")
 
@@ -102,11 +93,17 @@ foreach(target jupiter)
        project_dependencies
     )
 
-    target_compile_options(${target} PRIVATE
-        -Wall
-        -Wextra
-        -g
-    )
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+
+    # target_compile_options(${target} PRIVATE
+    #     -Wall
+    #     -Wextra
+    #     -g
+    # )
 endforeach()
 
 

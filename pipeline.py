@@ -1,3 +1,4 @@
+import platform
 import subprocess
 import time
 from pathlib import Path
@@ -7,7 +8,14 @@ from python.logger import initialize_logger, logger
 from python.process_L1Y import run_process_l1y_pipeline
 
 PROJECT_DIR = Path(".")
-EXECUTABLE = PROJECT_DIR / "build" / "jupiter"
+system = platform.system()
+
+if system == "Windows":
+    EXECUTABLE = PROJECT_DIR / "bin" / "windows" / "jupiter.exe"
+if system == "Linux":
+    EXECUTABLE = PROJECT_DIR / "bin" / "linux" / "jupiter"
+else:
+    raise RuntimeError(f"unsupported platfor: {system}")
 
 
 def run_pipeline():

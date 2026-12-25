@@ -1,0 +1,101 @@
+name: Build Jupiter
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            triplet: x64-linux
+
+          - os: windows-latest
+            platform: windows
+            triplet: x64-windows
+
+          # - os: macos-latest
+          #   platform: macos
+          #   triplet: arm64-osx
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Linux dependencies
+      - name: Install Linux dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopencv-dev nlohmann-json3-dev
+
+      # # macOS dependencies
+      # - name: Install macOS dependencies
+      #   if: matrix.platform == 'macos'
+      #   run: |
+      #     brew install opencv nlohmann-json
+
+      # Windows dependencies
+      - name: Install Windows dependencies
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          & "$env:RUNNER_TEMP\vcpkg\vcpkg.exe" install opencv4 nlohmann-json --triplet x64-windows
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
+
+      # Configure Linux/macOS
+      - name: Configure Unix
+        if: matrix.platform != 'windows'
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+
+      # Configure Windows
+      - name: Configure Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          cmake -B build -S . `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      # Copy executable to bin
+      - name: Package Linux
+        if: matrix.platform == 'linux'
+        run: |
+          mkdir -p bin/linux
+          cp build/jupiter bin/linux/
+
+      # - name: Package macOS
+      #   if: matrix.platform == 'macos'
+      #   run: |
+      #     mkdir -p bin/macos
+      #     cp build/jupiter bin/macos/
+
+      - name: Package Windows
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force bin/windows
+          Copy-Item build/Release/jupiter.exe bin/windows/
+
+      # Upload compiled binaries
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: jupiter-${{ matrix.platform }}
+          path: bin/${{ matrix.platform }}/

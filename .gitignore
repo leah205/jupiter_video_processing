@@ -4,7 +4,6 @@ gmon.out
 .vscode/
 *.o
 *.d
-bin/
 build/
 lib/
 20260318

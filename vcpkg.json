@@ -1,0 +1,8 @@
+{
+    "name": "jupiter",
+    "version-string": "1.0.0",
+    "dependencies": [
+        "opencv4",
+        "nlohmann-json"
+    ]
+}
