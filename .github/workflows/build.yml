@@ -34,6 +34,12 @@ jobs:
         with:
           sumbodules: recursive
 
+      - name: Check wavelib
+        run: |
+          ls -la external/
+          ls -la external/wavelib/
+          cat .gitmodules
+
       # Linux dependencies
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
