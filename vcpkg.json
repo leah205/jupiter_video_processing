@@ -4,5 +4,9 @@
     "dependencies": [
         "opencv4",
         "nlohmann-json"
-    ]
+    ],
+     "default-registry": {
+    "kind": "builtin",
+    "baseline": "41536654189961b6bf8ff603207f7efc2cf98ca3"
+  }
 }

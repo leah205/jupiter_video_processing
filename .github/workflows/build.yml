@@ -96,31 +96,29 @@ jobs:
 
           "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
 
-      # Create vcpkg binary cache directory
+      # Create  vcpkg binary cache directory
       - name: Create vcpkg cache directory
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\vcpkg-binary-cache"
 
-      # Cache compiled dependencies
       - name: Cache vcpkg packages
         if: matrix.platform == 'windows'
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
-          key: vcpkg-${{ runner.os }}-x64-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}-${{ hashFiles('CMakePresets.json') }}
+          key: vcpkg-${{ runner.os }}-x64-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-lock.json') }}
           restore-keys: |
             vcpkg-${{ runner.os }}-x64-windows-msvc-
 
-      # Install dependencies
       - name: Install Windows dependencies
         if: matrix.platform == 'windows'
         shell: pwsh
         env:
           VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-binary-cache
         run: |
-          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static
 
       # Configure Linux/macOS
       - name: Configure Unix
