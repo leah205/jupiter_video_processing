@@ -12,7 +12,7 @@ project(Jupiter LANGUAGES CXX C)
  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 
-set(BUIL_UT OFF CACHE BOOL "Disable wavelib unit tests")
+set(BUILD_UT OFF CACHE BOOL "Disable wavelib unit tests" FORCE)
 
 add_subdirectory(external/wavelib)
 
@@ -132,6 +132,14 @@ add_module_tests(configuration)
 file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/tests/*_test.cc")
 add_executable(jupiter_test ${TEST_SOURCES} ${SOURCES})
+
+set_target_properties(jupiter PROPERTIES
+    INSTALL_RPATH "$ORIGIN/lib"
+)
+
+install(TARGETS jupiter
+    RUNTIME DESTINATION .
+)
 
 target_link_libraries(
     jupiter_test

@@ -10,7 +10,6 @@ lib/
 temp/
 Bin/
 LogFile.txt
-external/
 FITS/
 video_data/
 png_data/

@@ -7,7 +7,6 @@ using nlohmann::json;
 
 json make_valid_config()
 {
-    std::cout << "hello world";
     return {
         {"video_input_dir", "video_data"},
         {"png_output_dir", "results/png_data"},

@@ -28,3 +28,15 @@ def initialize_logger() -> None:
     logger.addHandler(handler)
     logger.info("")
     logger.info("")
+
+
+def log_error(message, verbose=False):
+    logger.error(message)
+    if verbose:
+        print(f"error: {message}")
+
+
+def log_warning(message, verbose=False):
+    logger.warning(message)
+    if verbose:
+        print(f"warning: {message}")

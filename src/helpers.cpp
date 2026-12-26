@@ -158,9 +158,7 @@ void subtract_background_signal(cv::Mat &frame)
 
     cv::bitwise_not(planet_mask, background_mask);
 
-    std::cout << "hello" << std::endl;
     double background_signal = cv::mean(frame, background_mask)[0];
-    std::cout << "world" << std::endl;
     cv::subtract(frame, background_signal, frame);
 }
 

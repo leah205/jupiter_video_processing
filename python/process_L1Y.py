@@ -1,5 +1,6 @@
 import json
 import os
+import pathlib as pathlib
 import time
 import warnings
 from contextlib import contextmanager
@@ -350,6 +351,9 @@ def run_process_l1y_pipeline():
         config = json.load(config_json)
         date_string = config["date_string"]
         output_dir = Path(config["fits_output_dir"]) / date_string
+        if not pathlib.Path.exists(output_dir):
+            logger.error("Cannot find directory: " + str(output_dir))
+            return
 
         processing_mode = config.get("processing_mode", None)
         # logger.info("running processL1Y on: " + str(output_dir))

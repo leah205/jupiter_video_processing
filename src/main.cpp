@@ -20,7 +20,6 @@ int main()
     double duration = static_cast<double>(cv::getTickCount());
     std::ifstream config_f("config/config.json");
     json config_data = json::parse(config_f);
-    std::cout << config_data.dump() << std::endl;
     std::string date_string = config_data["date_string"].get<std::string>();
     std::string output_dir = config_data["png_output_dir"].get<std::string>() + "/" + date_string;
     std::string input_dir = config_data["video_input_dir"].get<std::string>() + "/" + date_string;

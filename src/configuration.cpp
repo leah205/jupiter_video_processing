@@ -43,7 +43,6 @@ Config Config::from_json(json config_data)
         }
     }
 
-    std::cout << "yoohoo";
     if (!video_config.contains("default"))
     {
         std::cout << "no default";

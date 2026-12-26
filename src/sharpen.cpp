@@ -38,7 +38,6 @@ json sharpen_config_to_json(SharpeningConfig config)
         double rounded_amp = std::round(amp * 100.0) / 100.0;
         levels_config[std::to_string(level)] = rounded_amp;
     };
-    std::cout << levels_config.dump() << std::endl;
     json json_config = {{"method", config.method}, {"sharpening levels", levels_config}};
     return json_config;
 }
@@ -77,7 +76,6 @@ cv::Mat WaveletSharpener::runSharpening(const cv::Mat &image) const
 
     for (const auto &[level, amp] : config.level_sharpenings)
     {
-        std::cout << "level: " << level << ", amp: " << amp << std::endl;
         char H[] = "H";
         char V[] = "V";
         char D[] = "D";

@@ -120,8 +120,8 @@ jobs:
       - name: Update bin
         run: |
 
-          cp Downloads/jupiter-linux/* bin/linux/
-          cp Downloads/jupiter-windows/* bin/windows/
+          cp downloaded/jupiter-linux/* bin/linux/
+          cp downloaded/jupiter-windows/* bin/windows/
 
       - name: Commit binaries
         run: |
