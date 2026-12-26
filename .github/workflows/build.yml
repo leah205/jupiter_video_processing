@@ -9,6 +9,7 @@ on:
       - "**.h"
       - "**.hxx"
       - "**.cc"
+      - "**.yml"
   pull_request:
     paths:
       - "**.cpp"
@@ -16,6 +17,7 @@ on:
       - "**.h"
       - "**.hxx"
       - "**.cc"
+      - "**.yml"
   # push:
   #   tags:
   #     - "v*"
@@ -93,6 +95,13 @@ jobs:
           & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
 
           "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
+
+      # Create vcpkg binary cache directory
+      - name: Create vcpkg cache directory
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\vcpkg-binary-cache"
 
       # Cache compiled dependencies
       - name: Cache vcpkg packages
