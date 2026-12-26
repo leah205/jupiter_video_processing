@@ -42,12 +42,6 @@ jobs:
           git submodule sync --recursive
           git submodule update --init --recursive
 
-      - name: Check wavelib
-        run: |
-          ls -la external/
-          ls -la external/wavelib/
-          cat .gitmodules
-
       # Linux dependencies
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
@@ -67,9 +61,12 @@ jobs:
         shell: pwsh
         run: |
           git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
+
           & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
-          & "$env:RUNNER_TEMP\vcpkg\vcpkg.exe" install opencv4 nlohmann-json --triplet x64-windows
+
           "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
+
+          & "$env:RUNNER_TEMP\vcpkg\vcpkg.exe" install --triplet x64-windows
 
       # Configure Linux/macOS
       - name: Configure Unix
@@ -101,13 +98,19 @@ jobs:
       #   run: |
       #     mkdir -p bin/macos
       #     cp build/jupiter bin/macos/
-
       - name: Package Windows
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force bin/windows
           Copy-Item build/Release/jupiter.exe bin/windows/
+
+        # Upload compiled binaries
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: jupiter-${{ matrix.platform }}
+          path: bin/${{ matrix.platform }}/
 
       - name: Download all binaries
         uses: actions/download-artifact@v4
