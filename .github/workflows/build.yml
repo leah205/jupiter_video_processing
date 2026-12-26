@@ -169,7 +169,9 @@ jobs:
       - name: Download all binaries
         uses: actions/download-artifact@v4
         with:
+          pattern: jupiter-*
           path: downloaded
+          merge-multiple: false
 
       - name: Update bin (Linux)
         if: matrix.platform == 'linux'
