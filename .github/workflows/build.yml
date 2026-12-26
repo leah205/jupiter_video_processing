@@ -41,10 +41,6 @@ jobs:
             platform: windows
             triplet: x64-windows
 
-          # - os: macos-latest
-          #   platform: macos
-          #   triplet: arm64-osx
-
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -65,26 +61,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libopencv-dev nlohmann-json3-dev
 
-      # # macOS dependencies
-      # - name: Install macOS dependencies
-      #   if: matrix.platform == 'macos'
-      #   run: |
-      #     brew install opencv nlohmann-json
-
-      # # Windows dependencies
-      # - name: Install Windows dependencies
-      #   if: matrix.platform == 'windows'
-      #   shell: pwsh
-      #   run: |
-      #     git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
-
-      #     & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
-
-      #     "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
-
-      #     & "$env:RUNNER_TEMP\vcpkg\vcpkg.exe" install --triplet x64-windows
-
-      # Pin vcpkg to a known commit
       - name: Setup vcpkg
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -96,27 +72,30 @@ jobs:
 
           "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
 
-      # Create  vcpkg binary cache directory
+            # Create vcpkg binary cache directory
       - name: Create vcpkg cache directory
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\vcpkg-binary-cache"
 
+      # Restore vcpkg binary cache
       - name: Cache vcpkg packages
         if: matrix.platform == 'windows'
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
-          key: vcpkg-${{ runner.os }}-x64-windows-msvc-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-lock.json') }}
+          key: vcpkg-${{ runner.os }}-x64-windows-static-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-lock.json') }}
           restore-keys: |
-            vcpkg-${{ runner.os }}-x64-windows-msvc-
+            vcpkg-${{ runner.os }}-x64-windows-static-
 
+      # Install Windows dependencies
       - name: Install Windows dependencies
         if: matrix.platform == 'windows'
         shell: pwsh
         env:
           VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-binary-cache
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-binary-cache,readwrite
         run: |
           & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static
 
@@ -145,11 +124,6 @@ jobs:
           mkdir -p bin/linux
           cp build/jupiter bin/linux/
 
-      # - name: Package macOS
-      #   if: matrix.platform == 'macos'
-      #   run: |
-      #     mkdir -p bin/macos
-      #     cp build/jupiter bin/macos/
       - name: Package Windows
         if: matrix.platform == 'windows'
         shell: pwsh
