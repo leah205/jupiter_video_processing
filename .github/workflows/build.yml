@@ -6,6 +6,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build on ${{ matrix.os }}
@@ -106,9 +109,38 @@ jobs:
           New-Item -ItemType Directory -Force bin/windows
           Copy-Item build/Release/jupiter.exe bin/windows/
 
-      # Upload compiled binaries
-      - name: Upload binary
-        uses: actions/upload-artifact@v4
+      # # Upload compiled binaries
+      # - name: Upload binary
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: jupiter-${{ matrix.platform }}
+      #     path: bin/${{ matrix.platform }}/
+      # - name: Commit binaries
+      #   if: matrix.platform == 'linux'
+      #   run: |
+      #     git config user.name "github-actions[bot]"
+      #     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      #     git add bin/
+      #     git diff --cached --quiet || git commit -m "Update compiled binaries"
+      #     git push
+
+      - name: Download all binaries
+        uses: actions/download-artifact@v4
         with:
-          name: jupiter-${{ matrix.platform }}
-          path: bin/${{ matrix.platform }}/
+          path: downloaded
+
+      - name: Update bin
+        run: |
+
+          cp downloaded/jupiter-linux/* bin/linux/
+          cp downloaded/jupiter-windows/* bin/windows/
+
+      - name: Commit binaries
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add bin/
+          git diff --cached --quiet || git commit -m "Update compiled binaries"
+          git push
