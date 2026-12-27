@@ -37,9 +37,9 @@ jobs:
             platform: linux
             triplet: x64-linux
 
-          - os: windows-latest
-            platform: windows
-            triplet: x64-windows
+          # - os: windows-latest
+          #   platform: windows
+          #   triplet: x64-windows
 
     runs-on: ${{ matrix.os }}
 
@@ -165,7 +165,7 @@ jobs:
       - name: Update bin (Linux)
         if: matrix.platform == 'linux'
         run: |
-          cp downloaded/jupiter-linux/* bin/linux/
+          cp -r downloaded/jupiter-linux/* bin/linux/
 
       - name: Update bin (Windows)
         if: matrix.platform == 'windows'
