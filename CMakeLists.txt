@@ -141,6 +141,11 @@ install(TARGETS jupiter
     RUNTIME DESTINATION .
 )
 
+set_target_properties(jupiter PROPERTIES
+    BUILD_RPATH "$ORIGIN/lib"
+    INSTALL_RPATH "$ORIGIN/lib"
+)
+
 target_link_libraries(
     jupiter_test
     GTest::gtest_main
