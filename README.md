@@ -1,7 +1,7 @@
 
 
 
-# Video Processing Repository for Jupiter Atmospheric Structure Research
+# Scientific Data Processing Repository for Jupiter Atmospheric Structure Research
 
 ## Overview
 
@@ -54,18 +54,7 @@ The input directory should contain a subdirectory named according to the `date_s
 
   Example: `2026-11-10-1036_0-Jupiter_889CH4.CameraSettings.txt`
 
-### Building the Video Processing Project
-
-From the repository root directory, run:
-
-```bash
-cmake -S . -B build
-cmake --build build
-```
-
-This builds the C++ executable at `./build/jupiter`.
-
-### Running the Pipeline
+## Running the Pipeline
 
 The entire pipeline can be executed using:
 
@@ -80,7 +69,7 @@ Individual stages can also be run separately:
 - **Video processing only:**
 
   ```bash
-  ./build/jupiter
+  ./bin/linux/jupiter
   ```
 
 - **PNG-to-FITS conversion only:**
