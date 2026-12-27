@@ -255,11 +255,13 @@ jobs:
       - name: Update bin
         run: |
           set -euxo pipefail
-          rm -rf bin/linux bin/windows
-          mkdir -p bin/linux bin/windows
+         
           cp -r downloaded/jupiter-linux/* bin/linux/
           chmod +x bin/linux/jupiter
-          cp -r downloaded/jupiter-windows/* bin/windows/
+
+       # rm -rf bin/linux bin/windows
+          # mkdir -p bin/linux bin/windows
+                  # cp -r downloaded/jupiter-windows/* bin/windows/
 
       - name: Commit binaries
         run: |
