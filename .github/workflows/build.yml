@@ -37,9 +37,9 @@ jobs:
             platform: linux
             triplet: x64-linux
 
-          # - os: windows-latest
-          #   platform: windows
-          #   triplet: x64-windows
+          - os: windows-latest
+            platform: windows
+            triplet: x64-windows-static
 
     runs-on: ${{ matrix.os }}
 
@@ -145,32 +145,35 @@ jobs:
 
           "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
 
-            # Create vcpkg binary cache directory
-      - name: Create vcpkg cache directory
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\vcpkg-binary-cache"
-
       # Restore vcpkg binary cache
-      - name: Cache vcpkg packages
+      - name: Restore vcpkg cache
+        id: cache-vcpkg
         if: matrix.platform == 'windows'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
-          key: vcpkg-${{ runner.os }}-x64-windows-static-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-lock.json') }}
+          key: vcpkg-${{ runner.os }}-${{ matrix.triplet }}-41536654189961b6bf8ff603207f7efc2cf98ca3-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
           restore-keys: |
-            vcpkg-${{ runner.os }}-x64-windows-static-
+            vcpkg-${{ runner.os }}-${{ matrix.triplet }}-41536654189961b6bf8ff603207f7efc2cf98ca3-
 
       # Install Windows dependencies
       - name: Install Windows dependencies
+        id: install-vcpkg
         if: matrix.platform == 'windows'
         shell: pwsh
         env:
-          VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-binary-cache
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-binary-cache,readwrite
         run: |
-          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\vcpkg-binary-cache" | Out-Null
+          & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet "${{ matrix.triplet }}" --x-install-root="$env:GITHUB_WORKSPACE\vcpkg_installed"
+
+      # Save vcpkg binary cache even if later build steps fail
+      - name: Save vcpkg cache
+        if: matrix.platform == 'windows' && steps.install-vcpkg.outcome == 'success' && steps.cache-vcpkg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-binary-cache
+          key: ${{ steps.cache-vcpkg.outputs.cache-primary-key }}
 
       # Configure Linux
       - name: Configure Linux
@@ -188,7 +191,11 @@ jobs:
         run: |
           cmake -B build -S . `
             -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET="${{ matrix.triplet }}" `
+            -DVCPKG_MANIFEST_INSTALL=OFF `
+            -DVCPKG_INSTALLED_DIR="$env:GITHUB_WORKSPACE/vcpkg_installed" `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY='MultiThreaded$<$<CONFIG:Debug>:Debug>'
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -215,15 +222,28 @@ jobs:
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force bin/windows
-          Copy-Item build/Release/jupiter.exe bin/windows/
+          New-Item -ItemType Directory -Force bin/windows | Out-Null
+          Copy-Item build/Release/jupiter.exe bin/windows/ -Force
 
-        # Upload compiled binaries
+      # Upload compiled binaries
       - name: Upload binary
         uses: actions/upload-artifact@v4
         with:
           name: jupiter-${{ matrix.platform }}
           path: bin/${{ matrix.platform }}/
+          if-no-files-found: error
+
+  commit-binaries:
+    name: Commit compiled binaries
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Download all binaries
         uses: actions/download-artifact@v4
@@ -232,15 +252,14 @@ jobs:
           path: downloaded
           merge-multiple: false
 
-      - name: Update bin (Linux)
-        if: matrix.platform == 'linux'
+      - name: Update bin
         run: |
+          set -euxo pipefail
+          rm -rf bin/linux bin/windows
+          mkdir -p bin/linux bin/windows
           cp -r downloaded/jupiter-linux/* bin/linux/
-
-      - name: Update bin (Windows)
-        if: matrix.platform == 'windows'
-        run: |
-          cp downloaded/jupiter-windows/* bin/windows/
+          chmod +x bin/linux/jupiter
+          cp -r downloaded/jupiter-windows/* bin/windows/
 
       - name: Commit binaries
         run: |

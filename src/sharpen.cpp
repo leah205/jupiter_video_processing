@@ -1,5 +1,6 @@
 #include <opencv2/opencv.hpp>
 #include "sharpen.h"
+#include <iostream>
 
 extern "C"
 {

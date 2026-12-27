@@ -1,4 +1,5 @@
 #include "configuration.h"
+#include <iostream>
 
 static SharpenPreset get_sharpen_preset(std::string_view string_preset)
 {
