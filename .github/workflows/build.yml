@@ -59,7 +59,80 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libopencv-dev nlohmann-json3-dev
+          sudo apt-get install -y nlohmann-json3-dev ninja-build
+
+      - name: Cache static OpenCV
+        id: cache-opencv
+        if: matrix.platform == 'linux'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/opencv-install
+          key: opencv-4.10.0-static-${{ runner.os }}-core-imgproc-imgcodecs-videoio-v1
+
+      - name: Build static OpenCV
+        if: matrix.platform == 'linux' && steps.cache-opencv.outputs.cache-hit != 'true'
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 --branch 4.10.0 https://github.com/opencv/opencv.git "$RUNNER_TEMP/opencv"
+          cmake -B "$RUNNER_TEMP/opencv-build" -S "$RUNNER_TEMP/opencv" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/opencv-install" \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DBUILD_LIST=core,imgproc,imgcodecs,videoio \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_PERF_TESTS=OFF \
+            -DBUILD_EXAMPLES=OFF \
+            -DBUILD_DOCS=OFF \
+            -DBUILD_opencv_apps=OFF \
+            -DBUILD_opencv_python3=OFF \
+            -DBUILD_opencv_java=OFF \
+            -DBUILD_ZLIB=ON \
+            -DBUILD_PNG=ON \
+            -DBUILD_JPEG=ON \
+            -DWITH_ZLIB=ON \
+            -DWITH_PNG=ON \
+            -DWITH_JPEG=ON \
+            -DWITH_TIFF=OFF \
+            -DWITH_WEBP=OFF \
+            -DWITH_OPENJPEG=OFF \
+            -DWITH_JASPER=OFF \
+            -DWITH_OPENEXR=OFF \
+            -DWITH_AVIF=OFF \
+            -DWITH_IMGCODEC_HDR=OFF \
+            -DWITH_IMGCODEC_SUNRASTER=OFF \
+            -DWITH_IMGCODEC_PXM=OFF \
+            -DWITH_IMGCODEC_PFM=OFF \
+            -DWITH_GDAL=OFF \
+            -DWITH_GDCM=OFF \
+            -DWITH_1394=OFF \
+            -DWITH_GSTREAMER=OFF \
+            -DWITH_GPHOTO2=OFF \
+            -DWITH_FFMPEG=OFF \
+            -DWITH_V4L=OFF \
+            -DWITH_VA=OFF \
+            -DWITH_VA_INTEL=OFF \
+            -DWITH_MFX=OFF \
+            -DWITH_OBSENSOR=OFF \
+            -DWITH_GTK=OFF \
+            -DWITH_QT=OFF \
+            -DWITH_OPENGL=OFF \
+            -DWITH_OPENCL=OFF \
+            -DWITH_OPENMP=OFF \
+            -DWITH_TBB=OFF \
+            -DWITH_IPP=OFF \
+            -DWITH_ITT=OFF \
+            -DWITH_LAPACK=OFF \
+            -DWITH_EIGEN=OFF \
+            -DWITH_VTK=OFF \
+            -DWITH_PROTOBUF=OFF \
+            -DWITH_ADE=OFF \
+            -DWITH_QUIRC=OFF \
+            -DWITH_FLATBUFFERS=OFF \
+            -DOPENCV_GENERATE_PKGCONFIG=OFF
+          cmake --build "$RUNNER_TEMP/opencv-build" --parallel
+          cmake --install "$RUNNER_TEMP/opencv-build"
 
       - name: Setup vcpkg
         if: matrix.platform == 'windows'
@@ -99,11 +172,14 @@ jobs:
         run: |
           & "$env:VCPKG_ROOT\vcpkg.exe" install --triplet x64-windows-static
 
-      # Configure Linux/macOS
-      - name: Configure Unix
-        if: matrix.platform != 'windows'
+      # Configure Linux
+      - name: Configure Linux
+        if: matrix.platform == 'linux'
         run: |
-          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+          cmake -B build -S . \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOpenCV_DIR="$RUNNER_TEMP/opencv-install/lib/cmake/opencv4" \
+            -DOpenCV_STATIC=ON
 
       # Configure Windows
       - name: Configure Windows
@@ -121,39 +197,18 @@ jobs:
       - name: Package Linux
         if: matrix.platform == 'linux'
         run: |
+          set -euxo pipefail
+          rm -rf bin/linux/lib
           mkdir -p bin/linux
           cp build/jupiter bin/linux/
-
-      
-      # Package Linux dependencies
-      - name: Package Linux dependencies
-        if: matrix.platform == 'linux'
-        run: |
-          set -euxo pipefail
-
-          mkdir -p bin/linux/lib
 
           echo "Executable dependencies:"
           ldd bin/linux/jupiter
 
-          echo "Copying OpenCV libraries..."
-
-          ldd bin/linux/jupiter \
-            | awk '/libopencv/ && $2 == "=>" && $3 ~ /^\// {print $3}' \
-            | sort -u \
-            | while read -r libpath; do
-                libname=$(basename "$libpath")
-                echo "Copying $libpath"
-                cp -Lv "$libpath" "bin/linux/lib/$libname"
-              done
-
-          if ! compgen -G "bin/linux/lib/libopencv_*.so*" > /dev/null; then
-            echo "No libopencv shared libraries were copied!" >&2
+          if ldd bin/linux/jupiter | grep -qE 'not found|libopencv'; then
+            echo "Unexpected unresolved or dynamically linked OpenCV dependency!" >&2
             exit 1
           fi
-
-          echo "Final packaged files:"
-          find bin/linux -maxdepth 2 -type f
 
 
       - name: Package Windows
