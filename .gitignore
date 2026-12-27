@@ -5,7 +5,7 @@ gmon.out
 *.o
 *.d
 build/
-lib/
+/lib/
 20260318
 temp/
 Bin/

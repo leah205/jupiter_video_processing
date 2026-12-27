@@ -124,22 +124,37 @@ jobs:
           mkdir -p bin/linux
           cp build/jupiter bin/linux/
 
+      
       # Package Linux dependencies
       - name: Package Linux dependencies
         if: matrix.platform == 'linux'
         run: |
+          set -euxo pipefail
+
           mkdir -p bin/linux/lib
 
-          # Find OpenCV shared libraries required by the executable
-          ldd bin/linux/jupiter | grep 'libopencv' | while read -r line; do
-            libpath=$(echo "$line" | awk '{print $3}')
+          echo "Executable dependencies:"
+          ldd bin/linux/jupiter
 
-            if [ -f "$libpath" ]; then
-              libname=$(basename "$libpath")
-              echo "Copying $libname"
-              cp -L "$libpath" "bin/linux/lib/$libname"
-            fi
-          done
+          echo "Copying OpenCV libraries..."
+
+          ldd bin/linux/jupiter \
+            | awk '/libopencv/ && $2 == "=>" && $3 ~ /^\// {print $3}' \
+            | sort -u \
+            | while read -r libpath; do
+                libname=$(basename "$libpath")
+                echo "Copying $libpath"
+                cp -Lv "$libpath" "bin/linux/lib/$libname"
+              done
+
+          if ! compgen -G "bin/linux/lib/libopencv_*.so*" > /dev/null; then
+            echo "No libopencv shared libraries were copied!" >&2
+            exit 1
+          fi
+
+          echo "Final packaged files:"
+          find bin/linux -maxdepth 2 -type f
+
 
       - name: Package Windows
         if: matrix.platform == 'windows'
