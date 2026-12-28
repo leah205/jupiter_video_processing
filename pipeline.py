@@ -24,7 +24,7 @@ def run_pipeline():
     _ = subprocess.run([str(EXECUTABLE)], check=True)
 
     run_generate_fits_pipeline()
-    run_process_l1y_pipeline()
+    # run_process_l1y_pipeline()
     duration = time.perf_counter() - start
     logger.info("")
     logger.info(f"total duration of pipeline: {duration:.4f} seconds")
