@@ -231,6 +231,7 @@ def run_generate_fits_pipeline():
         success_count = 0
         params = None
         logger.info("running processL1X on: " + str(png_dir))
+        print("running processL1X on: " + str(png_dir))
         filenames = []
 
         # compile list of input camera metadata and png files
@@ -283,6 +284,11 @@ def run_generate_fits_pipeline():
 
         shutil.copy2("config/config.json", output_dir)
         duration: float = time.perf_counter() - start
+
+        print(f"files processed: {success_count}")
+        print(f"files failed: {fail_count}")
+        print("wrote unprocessed L1 fits files to " + str(output_dir))
+        print(f"Duration of processL1X: {duration:.4f} seconds")
 
         logger.info(f"files processed: {success_count}")
         logger.info(f"files failed: {fail_count}")
