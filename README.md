@@ -21,17 +21,30 @@ git clone --recurse-submodules <REPO_URL>
 
 ### Setting Up Dependencies
 
-
-
-1. Install the required SPICE kernels by following the instructions in the [PlanetMapper SPICE kernel documentation](https://planetmapper.readthedocs.io/en/stable/spice_kernels.html).
-
-   In addition to the kernels listed in the documentation, download `jup349.bsp` from the [NAIF satellite SPK kernels directory](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites).
-
-2. Install the required Python libraries:
+1. Install the required Python libraries:
 
    ```bash
    python3 -m pip install -r requirements.txt
    ```
+
+
+2. Install the required SPICE kernels by following the instructions in the [PlanetMapper SPICE kernel documentation](https://planetmapper.readthedocs.io/en/stable/spice_kernels.html).
+
+   In addition to the kernels listed in the documentation, download `jup349.bsp` from the [NAIF satellite SPK kernels directory](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites).
+
+  Alternatively, run this code to download all the required spice kernels:
+  ```python
+  from planetmapper.kernel_downloader import download_urls
+download_urls('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/')
+download_urls('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/')
+download_urls('https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/satellites/jup349.bsp')
+```
+
+3. This pipeline requires Tkinter, which is included with most Python installations. On Linux, if Tkinter is missing, install it using your distribution's package manager (e.g., sudo apt install python3-tk on Ubuntu/Debian) before installing this library
+
+
+
+
 
 ## Usage
 
@@ -132,37 +145,13 @@ The video processing stage consists of the following steps:
 4. Post-processing
 5. Image sharpening (if enabled)
 
-#### Frame Selection
-
-The pipeline selects the sharpest 25% of frames for stacking.
-
-Frame sharpness is determined using the average gradient magnitude across the surface of Jupiter. A higher average gradient magnitude indicates greater image intensity variation and is used as an indicator of image sharpness.
-
-#### Frame Alignment
-
-After selecting the frames, they are aligned to a common reference frame.
-
-The reference frame is chosen as the sharpest frame (i.e., the frame with the highest average gradient magnitude). All other selected frames are aligned so that their centroids coincide with the centroid of the reference frame.
-
-#### Frame Stacking
-
-The aligned frames are stacked by computing their average pixel intensity. The resulting stacked image is stored as a 16-bit image.
-
-#### Post-processing
-
-The background noise level is estimated by calculating the average pixel intensity of pixels outside Jupiter's disc. This estimated background value is then subtracted from the image.
-
-#### Sharpening
-
-If sharpening is enabled in the configuration, wavelet decomposition is applied to the output image to enhance features at selected spatial scales.
-
-The default wavelet is Daubechies-4 (db4). A stationary wavelet transform is used to prevent image translation from affecting the sharpening process.
+For more information, check out the [Video Processing Overview](docs/VideoProcessing.md)
 
 ### FITS Processing
 
 The FITS processing stage converts the sharpened and unsharpened PNG images into mapped and unmapped FITS files.
 
-Relevant processing metadata is stored in the FITS headers.
+Relevant processing metadata is stored in the FITS headers. These fits files are then further processed into L1, L2, and L3 files. For information on what this means, check out [ProcessL1Y Overview](docs/Process_L1Y.md)
 
 ## Logging
 
