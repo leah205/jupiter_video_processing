@@ -3,3 +3,4 @@ scipy
 pandas
 planetmapper
 astropy
+pyparsing
