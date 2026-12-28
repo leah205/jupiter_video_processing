@@ -59,20 +59,55 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y nlohmann-json3-dev ninja-build
+          sudo apt-get install -y nlohmann-json3-dev ninja-build pkg-config nasm
 
-      - name: Cache static OpenCV
+      - name: Cache static OpenCV and FFmpeg
         id: cache-opencv
         if: matrix.platform == 'linux'
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/opencv-install
-          key: opencv-4.10.0-static-${{ runner.os }}-core-imgproc-imgcodecs-videoio-v1
+          path: |
+            ${{ runner.temp }}/ffmpeg-install
+            ${{ runner.temp }}/opencv-install
+          key: opencv-4.10.0-ffmpeg-6.1.2-static-${{ runner.os }}-v1
 
-      - name: Build static OpenCV
+      - name: Build static FFmpeg and OpenCV
         if: matrix.platform == 'linux' && steps.cache-opencv.outputs.cache-hit != 'true'
         run: |
           set -euxo pipefail
+
+          # Build minimal static FFmpeg (no external codec/system library dependencies)
+          git clone --depth 1 --branch n6.1.2 https://github.com/FFmpeg/FFmpeg.git "$RUNNER_TEMP/ffmpeg"
+          pushd "$RUNNER_TEMP/ffmpeg"
+          ./configure \
+            --prefix="$RUNNER_TEMP/ffmpeg-install" \
+            --enable-static \
+            --disable-shared \
+            --enable-pic \
+            --disable-programs \
+            --disable-doc \
+            --disable-network \
+            --disable-autodetect \
+            --disable-avdevice \
+            --disable-avfilter \
+            --disable-postproc \
+            --disable-swresample \
+            --disable-everything \
+            --enable-avcodec \
+            --enable-avformat \
+            --enable-avutil \
+            --enable-swscale \
+            --enable-protocol=file \
+            --enable-demuxer=avi,mov,matroska \
+            --enable-decoder=rawvideo,mjpeg,huffyuv,ffvhuff,ffv1,utvideo,magicyuv,lagarith,msvideo1,msrle,cinepak,h264,hevc,mpeg4,msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,vp8,vp9,dvvideo,bmp,y41p,v210,v308,v408,v410,r210,r10k,ayuv,yuv4,cyuv \
+            --enable-parser=mjpeg,h264,hevc,mpeg4video,vp8,vp9 \
+            --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb
+          make -j"$(nproc)"
+          make install
+          popd
+
+          # Build minimal static OpenCV linked against static FFmpeg
+          export PKG_CONFIG_PATH="$RUNNER_TEMP/ffmpeg-install/lib/pkgconfig"
           git clone --depth 1 --branch 4.10.0 https://github.com/opencv/opencv.git "$RUNNER_TEMP/opencv"
           cmake -B "$RUNNER_TEMP/opencv-build" -S "$RUNNER_TEMP/opencv" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
@@ -91,7 +126,6 @@ jobs:
             -DBUILD_ZLIB=ON \
             -DBUILD_PNG=ON \
             -DBUILD_JPEG=ON \
-            -DWITH_ZLIB=ON \
             -DWITH_PNG=ON \
             -DWITH_JPEG=ON \
             -DWITH_TIFF=OFF \
@@ -109,7 +143,8 @@ jobs:
             -DWITH_1394=OFF \
             -DWITH_GSTREAMER=OFF \
             -DWITH_GPHOTO2=OFF \
-            -DWITH_FFMPEG=OFF \
+            -DWITH_FFMPEG=ON \
+            -DOPENCV_FFMPEG_SKIP_BUILD_CHECK=ON \
             -DWITH_V4L=OFF \
             -DWITH_VA=OFF \
             -DWITH_VA_INTEL=OFF \
@@ -130,9 +165,65 @@ jobs:
             -DWITH_ADE=OFF \
             -DWITH_QUIRC=OFF \
             -DWITH_FLATBUFFERS=OFF \
-            -DOPENCV_GENERATE_PKGCONFIG=OFF
+            -DOPENCV_GENERATE_PKGCONFIG=OFF \
+            2>&1 | tee "$RUNNER_TEMP/opencv-cmake.log"
+
+          grep -qE 'FFMPEG:[[:space:]]+YES' "$RUNNER_TEMP/opencv-cmake.log" || {
+            echo "ERROR: OpenCV did not enable FFmpeg!" >&2
+            exit 1
+          }
+
           cmake --build "$RUNNER_TEMP/opencv-build" --parallel
           cmake --install "$RUNNER_TEMP/opencv-build"
+
+          # Ensure static FFmpeg archives are referenced by full path in dependency order
+          python3 - <<'PY'
+          import os, pathlib, re
+
+          ffmpeg_lib = os.path.join(os.environ["RUNNER_TEMP"], "ffmpeg-install", "lib")
+          ordered = [
+              f"$<LINK_ONLY:{ffmpeg_lib}/libavformat.a>",
+              f"$<LINK_ONLY:{ffmpeg_lib}/libavcodec.a>",
+              f"$<LINK_ONLY:{ffmpeg_lib}/libswscale.a>",
+              f"$<LINK_ONLY:{ffmpeg_lib}/libavutil.a>",
+              "$<LINK_ONLY:m>",
+              "$<LINK_ONLY:pthread>",
+          ]
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "opencv-install/lib/cmake/opencv4/OpenCVModules.cmake"
+          text = path.read_text()
+
+          def fix_block(m):
+              def fix_libs(lm):
+                  items = [x for x in lm.group(1).split(";") if x]
+                  kept = []
+                  replaced = False
+                  for item in items:
+                      inner = re.sub(r"^\$<LINK_ONLY:(.*)>$", r"\1", item)
+                      if re.search(r"(^|/)((lib)?(avcodec|avformat|avutil|swscale)(\.(a|so))?|PkgConfig::.*FFMPEG.*)$", inner):
+                          if not replaced:
+                              kept.extend(ordered)
+                              replaced = True
+                      else:
+                          kept.append(item)
+                  if not replaced:
+                      kept.extend(ordered)
+                  return 'INTERFACE_LINK_LIBRARIES "' + ";".join(kept) + '"'
+              return re.sub(r'INTERFACE_LINK_LIBRARIES "([^"]*)"', fix_libs, m.group(0))
+
+          new_text, count = re.subn(
+              r'set_target_properties\(opencv_videoio PROPERTIES\b[\s\S]*?\n\)',
+              fix_block,
+              text,
+          )
+          assert count == 1, f"Expected 1 opencv_videoio target block, found {count}"
+          path.write_text(new_text)
+          print("Updated opencv_videoio INTERFACE_LINK_LIBRARIES:")
+          for line in new_text.splitlines():
+              if "INTERFACE_LINK_LIBRARIES" in line and "opencv_videoio" not in line:
+                  continue
+              if "INTERFACE_LINK_LIBRARIES" in line or "opencv_videoio" in line:
+                  print(" ", line)
+          PY
 
       - name: Setup vcpkg
         if: matrix.platform == 'windows'
@@ -212,8 +303,13 @@ jobs:
           echo "Executable dependencies:"
           ldd bin/linux/jupiter
 
-          if ldd bin/linux/jupiter | grep -qE 'not found|libopencv'; then
-            echo "Unexpected unresolved or dynamically linked OpenCV dependency!" >&2
+          if ldd bin/linux/jupiter | grep -qE 'not found|libopencv|libavcodec|libavformat|libavutil|libswscale'; then
+            echo "Unexpected unresolved or dynamically linked OpenCV/FFmpeg dependency!" >&2
+            exit 1
+          fi
+
+          if ! strings bin/linux/jupiter | grep -qE 'VIDEOIO/FFMPEG|avformat_open_input'; then
+            echo "ERROR: FFmpeg backend does not appear to be linked into bin/linux/jupiter!" >&2
             exit 1
           fi
 
@@ -255,13 +351,14 @@ jobs:
       - name: Update bin
         run: |
           set -euxo pipefail
-         
+          rm -rf bin/linux
+          mkdir -p bin/linux
           cp -r downloaded/jupiter-linux/* bin/linux/
           chmod +x bin/linux/jupiter
 
-       # rm -rf bin/linux bin/windows
-          # mkdir -p bin/linux bin/windows
-                  # cp -r downloaded/jupiter-windows/* bin/windows/
+          # rm -rf bin/windows
+          # mkdir -p bin/windows
+          # cp -r downloaded/jupiter-windows/* bin/windows/
 
       - name: Commit binaries
         run: |
