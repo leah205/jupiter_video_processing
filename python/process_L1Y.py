@@ -205,7 +205,6 @@ def process_L1Y(output_path, processing_mode="656HIA"):
 
     # create L1 files for scientific filters
     print("@@@@@@@@ filePairs=", filePairs)
-    print(missing_sci_filters)
     l1SciFiles = []
     for f1, f2 in filePairs:
         # write L1 files
@@ -215,12 +214,16 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         hdul = create_l1_sci_fits(unprocessed_dir / f1, unprocessed_dir / f2)
         hdul.writeto(PMpath + "/L1/" + fnout, overwrite=True)
         l1SciFiles.append((filter, date_prefix, hdul))
+    sciFiles = {
+        ele[0]: ele for ele in l1SciFiles
+    }
 
     # create L2 files
 
+    OI_hdul2, NH3_hdul2, CH4_hdul2, HIA_hdul2 = None
+
     # create OI l2 file
-    if not "632OI" in missing_sci_filters:
-        print(l1SciFiles)
+    if "632OI" in sciFiles:
         OI_filter, OI_date, OI_hdul = next(
             (ele for ele in l1SciFiles if "632OI" == ele[0]), None
         )
@@ -231,7 +234,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         OI_hdul.close()
 
     # create HIA L2 file
-    if not "656HIA" in missing_sci_filters and processing_mode == "656HIA":
+    if "656HIA" in sciFiles and processing_mode == "656HIA":
         HIA_filter, HIA_date, HIA_hdul = next(
             (ele for ele in l1SciFiles if "656HIA" == ele[0]), None
         )
@@ -243,8 +246,8 @@ def process_L1Y(output_path, processing_mode="656HIA"):
 
     # write NH3 hdul l2
     if (
-        not "647NH3" in missing_sci_filters
-        and not "632OI" in missing_sci_filters
+        "647NH3" in sciFiles
+        and OI_hdul2
         and not (processing_mode == "656HIA" and "656HIA" in missing_sci_filters)
     ):
         NH3_filter, NH3_date, NH3_hdul = next(
@@ -266,7 +269,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         logger.warning("Missing required filters to compute NH3 transmission map")
 
     # Write CH4 L2
-    if not "620CH4" in missing_sci_filters and not "632OI" in missing_sci_filters:
+    if "620CH4" in sciFiles and OI_hdul2:
         CH4_filter, CH4_date, CH4_hdul = next(
             (ele for ele in l1SciFiles if "620CH4" == ele[0]), None
         )
@@ -284,7 +287,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
 
         # cloud pressure
 
-    if not "647NH3" in missing_sci_filters and not "620CH4" in missing_sci_filters:
+    if  NH3_hdul2 and CH4_hdul2:
         CH4_hdul3 = CH4_hdul2
         CH4_hdul3[0].data = cp.computeCloudPressure(
             CH4_hdul2[0].data, NH3_hdul2[0].data
@@ -301,7 +304,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         logger.warning("Missing required filters to compute cloud pressure")
 
     # ammonia mole fraction
-    if not "647NH3" in missing_sci_filters and not "620CH4" in missing_sci_filters:
+    if NH3_hdul2 and CH4_hdul2:
         NH3_hdul3 = NH3_hdul2
         NH3_hdul3[0].data = cp.computeAmmoniaMoleFraction(
             CH4_hdul[0].data, NH3_hdul3[0].data
