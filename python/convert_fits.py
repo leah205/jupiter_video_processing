@@ -7,6 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import planetmapper
 from astropy.io.fits.verify import VerifyWarning
 from planetmapper.observation import Observation
@@ -143,7 +144,6 @@ def convert_file_fits(
     cmr_path: Path | None,
     output_path: Path,
     meta_path: Path | None,
-    params: tuple | None,
 ) -> tuple[float, float, float, float] | Any:
     """
     Purpose
@@ -177,21 +177,16 @@ def convert_file_fits(
 
     if not cmr_path:
         raise Exception("Camera settings not found")
-
-    if not params:
-        coords = observation.run_gui()
-        params = observation.get_disc_params()
-        print("######### params1=", params)
-    else:
-        observation.set_disc_params(params[0], params[1], params[2], params[3])
+    observation.fit_disc_position()
+    observation.fit_disc_radius()
+    params = observation.get_disc_params()
 
     add_metadata(observation, cmr_path, meta_path)
 
     output_path = output_path / "unprocessed_L1"
-    os.makedirs(output_path, exist_ok=True)
+    os.makedirs(name=output_path, exist_ok=True)
     observation.save_observation(output_path / fn.replace(".png", ".fits"))
     observation.save_mapped_observation(output_path / fn.replace(".png", "map.fits"))
-    return params
 
 
 def formatType(value):
@@ -229,12 +224,12 @@ def run_generate_fits_pipeline():
         start = time.perf_counter()
         fail_count = 0
         success_count = 0
-        params = None
         logger.info("running processL1X on: " + str(png_dir))
         print("running processL1X on: " + str(png_dir))
         filenames = []
 
         # compile list of input camera metadata and png files
+
         for filename in os.listdir(png_dir):
             if os.path.isfile(os.path.join(png_dir, filename)):
                 filenames.append(filename)
@@ -267,12 +262,11 @@ def run_generate_fits_pipeline():
 
                 for file in obj["png"]:
                     try:
-                        params = convert_file_fits(
+                        convert_file_fits(
                             png_path=png_dir / file,
                             cmr_path=camera_file,
                             output_path=output_dir / obskey,
                             meta_path=json_file,
-                            params=params,
                         )
                         success_count += 1
                     except Exception as e:
