@@ -15,7 +15,7 @@ void validate_sharpen_config(SharpeningConfig config)
     {
         if (level > config.decomp_levels)
         {
-            throw std::runtime_error(std::string{level} + " is greater than maximum decomposition levels " + std::string{config.decomp_levels});
+            throw std::runtime_error(std::to_string{level} + " is greater than maximum decomposition levels " + std::to_string{config.decomp_levels});
         }
     }
 };
