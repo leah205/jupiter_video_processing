@@ -144,15 +144,15 @@ def convert_file_fits(
     cmr_path: Path | None,
     output_path: Path,
     meta_path: Path | None,
+    rotation: float | None,
 ) -> tuple[float, float, float, float] | Any:
     """
     Purpose
     --------------
     Creates mapped and unmapped fits files for each png and adds metadata into header
 
-
-    params is only calculated if it does not already exist (first file). Each observation disc parameters from a batch (on a single day)
-    should be the same.
+     Rotation is only calculated if it does not already exist ( for the first file). Position and radius of disc is calculated
+     for each fits file, but rotation is the same for all observations for a single day
 
     Parameters
     ------------
@@ -162,13 +162,13 @@ def convert_file_fits(
             - path from root to folder to save fits file
     meta_path: Path | None
             - path from root directory to json file with video processing metadata
-    params: tuple | None
-            - disc parameters for observation date
+    rotation: float | None
+            - rotation value for observation
 
 
     Returns
     -----------
-    params value used to fit the disc and orient jupiter
+    rotation value to orient jupiter in successive observations
 
     """
     fn = png_path.name
@@ -177,9 +177,23 @@ def convert_file_fits(
 
     if not cmr_path:
         raise Exception("Camera settings not found")
+    # observation.run_gui()
     observation.fit_disc_position()
     observation.fit_disc_radius()
-    params = observation.get_disc_params()
+    params: tuple[float, float, float, float] = observation.get_disc_params()
+
+    if rotation is None:
+        observation.run_gui()
+        _, _, _, rotation = observation.get_disc_params()
+        print(f"rotation: {rotation}")
+
+    observation.set_disc_params(params[0], params[1], params[2], rotation)
+
+    with open("auto_params.txt", "a") as f:
+        f.write(str(output_path))
+        f.write("\n")
+        f.write(" ".join(map(str, params)))
+        f.write("\n")
 
     add_metadata(observation, cmr_path, meta_path)
 
@@ -187,6 +201,7 @@ def convert_file_fits(
     os.makedirs(name=output_path, exist_ok=True)
     observation.save_observation(output_path / fn.replace(".png", ".fits"))
     observation.save_mapped_observation(output_path / fn.replace(".png", "map.fits"))
+    return rotation
 
 
 def formatType(value):
@@ -247,6 +262,7 @@ def run_generate_fits_pipeline():
         obskey_map = labelObservations(
             sort_obskeys(observation_ordering, sorted_tuples)
         )["data"]
+        rotation = None
 
         for obskey, obs_list in obskey_map.items():
             for obs in obs_list:
@@ -259,14 +275,14 @@ def run_generate_fits_pipeline():
                 )
 
                 json_file = png_dir / obj["json"][0]
-
                 for file in obj["png"]:
                     try:
-                        convert_file_fits(
+                        rotation = convert_file_fits(
                             png_path=png_dir / file,
                             cmr_path=camera_file,
                             output_path=output_dir / obskey,
                             meta_path=json_file,
+                            rotation=rotation,
                         )
                         success_count += 1
                     except Exception as e:

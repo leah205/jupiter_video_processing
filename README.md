@@ -95,7 +95,6 @@ Individual stages can also be run separately:
 
 While the pipeline is running, a popup window will appear.
 
-1. Navigate to the **Disc** tab and select **Fit disc position** and **Fit disc radius** under the *Fit Observation* section.
 2. Navigate to the **Controls** tab and adjust the rotation until the image is properly aligned.
 
 The image should look similar to the following example once aligned:
