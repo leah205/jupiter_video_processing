@@ -54,19 +54,19 @@ def getNH3WaveContData(
     -------------
     """
     if processing_mode == "656HIA":
-        if not HIAMap or not OIMap or not NH3Map:
-            raise Exception(
-                "Missing required filters for computing NH3 transmission map"
-            )
+        # if not HIAMap or not OIMap or not NH3Map:
+        #     raise Exception(
+        #         "Missing required filters for computing NH3 transmission map"
+        #     )
         x = (647 - 632) / (656 - 632)
         a = (1 - x) * (OIMap)
         b = x * HIAMap
         return 0.964 * NH3Map / (a + b)
     elif processing_mode == "889CH4":
-        if not OIMap or not NH3Map:
-            raise Exception(
-                "Missing required filters for computing NH3 transmission map"
-            )
+        # if not OIMap or not NH3Map:
+        #     raise Exception(
+        #         "Missing required filters for computing NH3 transmission map"
+        #     )
 
         return 0.964 * (NH3Map / OIMap)
 

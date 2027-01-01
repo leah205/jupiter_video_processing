@@ -290,6 +290,7 @@ def run_generate_fits_pipeline():
                             f"failed to convert {file} into unprocessed fits: {e}",
                             stacklevel=2,
                         )
+                        raise (e)
                         fail_count += 1
 
         shutil.copy2("config/config.json", output_dir)

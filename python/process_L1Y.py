@@ -152,8 +152,6 @@ def process_L1Y(output_path, processing_mode="656HIA"):
     processing_mode: "656HIA" | "889CH4", optional
         - Specifies which filters are used as continuum for calculating ammonia transmission map
 
-
-
     Returns
     --------------------
     None
@@ -162,11 +160,10 @@ def process_L1Y(output_path, processing_mode="656HIA"):
 
     # set up file structure
 
-    PMpath = str(output_path)
-    unprocessed_dir = Path(PMpath + "/unprocessed_L1")
-    os.makedirs(PMpath + "/L1", exist_ok=True)
-    os.makedirs(PMpath + "/L2", exist_ok=True)
-    os.makedirs(PMpath + "/L3", exist_ok=True)
+    unprocessed_dir = Path(output_path / "unprocessed_L1")
+    os.makedirs(output_path / "L1", exist_ok=True)
+    os.makedirs(output_path / "L2", exist_ok=True)
+    os.makedirs(output_path / "L3", exist_ok=True)
 
     files = [
         file
@@ -195,13 +192,13 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         )
     if len(incomplete_sci_filters):
         logger.warning(
-            "some scientific filters appear only once, processing will usse only this file: "
+            "some scientific filters appear only once, processing will use only one file for the filters: "
             + ", ".join(incomplete_sci_filters),
         )
 
     # create L1 and L2 fits files for rgb filters
     for file in colorFiles:
-        save_l12_rgb_fits(unprocessed_dir / file, PMpath)
+        save_l12_rgb_fits(unprocessed_dir / file, output_path)
 
     # create L1 files for scientific filters
     print("@@@@@@@@ filePairs=", filePairs)
@@ -212,58 +209,57 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         date_prefix = hp.get_avg_date_prefix(f1, f2)
         fnout = hp.createL1FileName(filter, date_prefix)
         hdul = create_l1_sci_fits(unprocessed_dir / f1, unprocessed_dir / f2)
-        hdul.writeto(PMpath + "/L1/" + fnout, overwrite=True)
+        hdul.writeto(output_path / "L1" / fnout, overwrite=True)
         l1SciFiles.append((filter, date_prefix, hdul))
-    sciFiles = {
-        ele[0]: ele for ele in l1SciFiles
-    }
+    sciFiles = {ele[0]: ele for ele in l1SciFiles}
 
     # create L2 files
 
-    OI_hdul2, NH3_hdul2, CH4_hdul2, HIA_hdul2 = None
+    OI_hdul2, NH3_hdul2, CH4_hdul2, HIA_hdul2 = None, None, None, None
 
     # create OI l2 file
     if "632OI" in sciFiles:
         OI_filter, OI_date, OI_hdul = next(
-            (ele for ele in l1SciFiles if "632OI" == ele[0]), None
+            ele for ele in l1SciFiles if "632OI" == ele[0]
         )
         OI_filename = hp.createL2Filename(OI_date, OI_filter)
-        OI_hdul2 = OI_hdul
+        OI_hdul2 = OI_hdul.copy()
         OI_hdul2[0].data = hp.normalizeBrightness(OI_hdul[0], OI_hdul[4])
-        OI_hdul2.writeto(PMpath + "/L2/" + OI_filename, overwrite=True)
+        OI_hdul2.writeto(output_path / "L2" / OI_filename, overwrite=True)
         OI_hdul.close()
 
     # create HIA L2 file
     if "656HIA" in sciFiles and processing_mode == "656HIA":
+        print(l1SciFiles)
         HIA_filter, HIA_date, HIA_hdul = next(
-            (ele for ele in l1SciFiles if "656HIA" == ele[0]), None
+            ele for ele in l1SciFiles if "656HIA" == ele[0]
         )
-        HIA_hdul2 = HIA_hdul
+        HIA_hdul2 = HIA_hdul.copy()
         HIA_hdul2[0].data = hp.normalizeBrightness(HIA_hdul[0], HIA_hdul[4])
         HIA_filename = hp.createL2FileName(HIA_date, HIA_filter)
-        HIA_hdul2.writeto(PMpath + "/L2/" + HIA_filename, overwrite=True)
+        HIA_hdul2.writeto(output_path / "L2" / HIA_filename, overwrite=True)
         HIA_hdul.close()
 
     # write NH3 hdul l2
     if (
         "647NH3" in sciFiles
         and OI_hdul2
-        and not (processing_mode == "656HIA" and "656HIA" in missing_sci_filters)
+        and not (processing_mode == "656HIA" and not HIA_hdul2)
     ):
         NH3_filter, NH3_date, NH3_hdul = next(
-            (ele for ele in l1SciFiles if "647NH3" == ele[0]), None
+            ele for ele in l1SciFiles if "647NH3" == ele[0]
         )
-        NH3_hdul2 = NH3_hdul
+        NH3_hdul2 = NH3_hdul.copy()
         NH3_map = hp.normalizeBrightness(NH3_hdul[0], NH3_hdul[4])
 
         NH3_hdul2[0].data = hp.getNH3WaveContData(
             NH3_map,
             OI_hdul2[0].data,
             processing_mode=processing_mode,
-            HIAMap=HIA_hdul2[0].data,
+            HIAMap=(HIA_hdul2 and HIA_hdul2[0].data) or None,
         )
-        NH3_filename = hp.createL2FileName(NH3_date, NH3_filter)
-        NH3_hdul2.writeto(PMpath + "/L2/" + NH3_filename, overwrite=True)
+        NH3_filename = hp.createL2Filename(NH3_date, NH3_filter)
+        NH3_hdul2.writeto(output_path / "L2" / NH3_filename, overwrite=True)
         NH3_hdul.close()
     else:
         logger.warning("Missing required filters to compute NH3 transmission map")
@@ -271,14 +267,14 @@ def process_L1Y(output_path, processing_mode="656HIA"):
     # Write CH4 L2
     if "620CH4" in sciFiles and OI_hdul2:
         CH4_filter, CH4_date, CH4_hdul = next(
-            (ele for ele in l1SciFiles if "620CH4" == ele[0]), None
+            ele for ele in l1SciFiles if "620CH4" == ele[0]
         )
-        CH4_hdul2 = CH4_hdul
+        CH4_hdul2 = CH4_hdul.copy()
         methane_map = hp.normalizeBrightness(CH4_hdul[0], CH4_hdul[4])
         CH4_hdul2[0].data = hp.getMethaneTransmission(methane_map, OI_hdul2[0].data)
         CH4_hdul2[0].header["CALIBRAT"] = 0.897
         CH4_filename = hp.createL2Filename(CH4_date, CH4_filter)
-        CH4_hdul2.writeto(PMpath + "/L2/" + CH4_filename, overwrite=True)
+        CH4_hdul2.writeto(output_path / "L2" / CH4_filename, overwrite=True)
         CH4_hdul.close()
     else:
         logger.warning(
@@ -287,8 +283,8 @@ def process_L1Y(output_path, processing_mode="656HIA"):
 
         # cloud pressure
 
-    if  NH3_hdul2 and CH4_hdul2:
-        CH4_hdul3 = CH4_hdul2
+    if NH3_hdul2 and CH4_hdul2:
+        CH4_hdul3 = CH4_hdul2.copy()
         CH4_hdul3[0].data = cp.computeCloudPressure(
             CH4_hdul2[0].data, NH3_hdul2[0].data
         )
@@ -298,14 +294,14 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         CH4_hdul3[0].header["BUNIT"] = "Cloud-top Press"
         CH4_l3_filename = date_prefix + "-Jupiter_" + "L3PCld_S0.fits"
         CH4_hdul3[0].header["FILENAME"] = CH4_l3_filename
-        CH4_hdul3.writeto(PMpath + "/L3/" + CH4_l3_filename, overwrite=True)
+        CH4_hdul3.writeto(output_path / "L3" / CH4_l3_filename, overwrite=True)
         CH4_hdul3.close()
     else:
         logger.warning("Missing required filters to compute cloud pressure")
 
     # ammonia mole fraction
     if NH3_hdul2 and CH4_hdul2:
-        NH3_hdul3 = NH3_hdul2
+        NH3_hdul3 = NH3_hdul2.copy()
         NH3_hdul3[0].data = cp.computeAmmoniaMoleFraction(
             CH4_hdul[0].data, NH3_hdul3[0].data
         )
@@ -317,7 +313,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         NH3_l3_filename = date_prefix + "-Jupiter_" + "L3fNH3_S0.fits"
 
         NH3_hdul3[0].header["FILENAME"] = NH3_l3_filename
-        NH3_hdul3.writeto(PMpath + "/L3/" + NH3_l3_filename, overwrite=True)
+        NH3_hdul3.writeto(output_path / "L3" / NH3_l3_filename, overwrite=True)
         NH3_hdul3.close()
         NH3_hdul2.close()
         CH4_hdul2.close()
