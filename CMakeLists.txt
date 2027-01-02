@@ -1,7 +1,17 @@
 
+# build on linux
+# cmake -S . -B build-linux -G "Unix Makefiles"
+# cmake --build build-linux -j$(nproc)
 
-# run with: cmake --build build -j
-# reset: cmake --fresh -S . -B build
+#build on windows:
+
+# cmake -S . -B build-windows \
+#     -DCMAKE_TOOLCHAIN_FILE="$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+#     -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$(pwd)/windows-toolchain.cmake" \
+#     -DVCPKG_TARGET_TRIPLET=x64-mingw-dynamic \
+#     -DCMAKE_BUILD_TYPE=Release
+
+
 cmake_minimum_required(VERSION 3.20)
 project(Jupiter LANGUAGES CXX C)
 
@@ -18,28 +28,35 @@ add_subdirectory(external/wavelib)
 
 
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Dependencies
 find_package(OpenCV REQUIRED)
 
-# CMakeLists.txt
 find_package(nlohmann_json 3.11.3 REQUIRED)
 
-include(FetchContent)
-
-FetchContent_Declare(
+if(WIN32)
+    find_package(plog CONFIG REQUIRED)
+else()
+    FetchContent_Declare(
     plog
     GIT_REPOSITORY https://github.com/SergiusTheBest/plog.git
     GIT_TAG 1.1.11
     GIT_SHALLOW TRUE
 )
+    FetchContent_MakeAvailable(plog)
+endif()
 
 
 
-FetchContent_MakeAvailable(plog)
+
+include(FetchContent)
+
+
+
+
 
 FetchContent_Declare(
   googletest
@@ -121,7 +138,14 @@ function(add_module_tests MODULE_NAME)
          "${CMAKE_CURRENT_SOURCE_DIR}/external/wavelib/header"
         ${OpenCV_INCLUDE_DIRS}
     )
-        gtest_discover_tests(${MODULE_NAME}_test)
+    include(GoogleTest)
+
+        if(NOT CMAKE_CROSSCOMPILING)
+            gtest_discover_tests(${MODULE_NAME}_test)
+        else()
+            add_test(NAME ${MODULE_NAME} COMMAND ${MODULE_NAME})
+        endif()
+        # gtest_discover_tests(${MODULE_NAME}_test)
         endif()
 endfunction()
 
@@ -158,7 +182,13 @@ target_include_directories(jupiter_test PRIVATE
         ${OpenCV_INCLUDE_DIRS}
     )
 
-gtest_discover_tests(jupiter_test)
+    include(GoogleTest)
+
+if(NOT CMAKE_CROSSCOMPILING)
+    gtest_discover_tests(jupiter_test)
+else()
+    add_test(NAME jupiter_test COMMAND jupiter_test)
+endif()
 
 option(ENABLE_PROFILING "Enable gprof profiling" OFF)
 

@@ -2,7 +2,24 @@
     "name": "jupiter",
     "version-string": "1.0.0",
     "dependencies": [
-        "opencv4",
+         {
+      "name": "opencv4",
+      "default-features": false,
+      "features": [
+        "win32ui",
+        "png",
+        "tiff",
+        "jpeg",
+        "intrinsics",
+        "webp",
+        "highgui",
+        "thread",
+        "gapi",
+        "fs",
+        "dshow",
+        "calib3d"
+      ]
+    },
         "nlohmann-json"
     ]
 

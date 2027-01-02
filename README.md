@@ -75,7 +75,7 @@ The entire pipeline can be executed using:
 python3 -m pipeline
 ```
 
-This runs the C++ video processing executable followed by the Python processing stages, generating PNG and FITS files from the input videos.
+This runs the C++ video processing executable followed by the Python processing stages, generating PNG and FITS files from the input videos. The pipeline is compatible with windows or linux operating systems.
 
 Individual stages can also be run separately:
 
@@ -84,6 +84,7 @@ Individual stages can also be run separately:
   ```bash
   ./bin/linux/jupiter
   ```
+
 
 - **PNG-to-FITS conversion only:**
 
@@ -163,6 +164,31 @@ The log contains:
 - The total pipeline execution time.
 - Any warnings or processing errors encountered.
 
+
+## Building the pipeline
+
+When the cpp source files are modified and pushed to Github, executables for windows and linux are automatically generated. These files can be found in the bin subdirectory. To modify and test these files on your local machine, you can run: 
+
+**linux**
+```bash
+cmake -S . -B build-linux -G "Unix Makefiles"
+cmake --build build-linux -j$(nproc)
+```
+
+**building windows executable on linux**
+```
+cmake -S . -B build-windows \
+    -DCMAKE_TOOLCHAIN_FILE="$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+    -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$(pwd)/windows-toolchain.cmake" \
+    -DVCPKG_TARGET_TRIPLET=x64-mingw-dynamic \
+    -DVCPKG_INSTALLED_DIR="$(pwd)/vcpkg_installed" \
+    -DOpenCV_DIR="$(pwd)/vcpkg_installed/x64-mingw-dynamic/share/opencv4" \
+    -Dplog_DIR="$HOME/vcpkg/installed/x64-mingw-dynamic/share/plog" \
+    -DCMAKE_BUILD_TYPE=Release
+
+cmake --build build-windows -j$(nproc)
+
+```
 ## Tools and Libraries
 
 The pipeline uses the following tools and libraries:
