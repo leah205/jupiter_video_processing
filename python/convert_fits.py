@@ -12,6 +12,7 @@ import planetmapper
 from astropy.io.fits.verify import VerifyWarning
 from planetmapper.observation import Observation
 
+from python.errors import FileProcessingError, PipelineError
 from python.logger import initialize_logger, logger
 from python.parsing import parse_png_dir
 from python.sort_observations import labelObservations, sort_obskeys
@@ -176,7 +177,7 @@ def convert_file_fits(
     observation = create_observation(png_path, time)
 
     if not cmr_path:
-        raise Exception("Camera settings not found")
+        raise FileProcessingError("Camera settings not found")
     # observation.run_gui()
     observation.fit_disc_position()
     observation.fit_disc_radius()
@@ -285,8 +286,8 @@ def run_generate_fits_pipeline():
                             rotation=rotation,
                         )
                         success_count += 1
-                    except Exception as e:
-                        logger.error(
+                    except FileProcessingError as e:
+                        logger.exception(
                             f"failed to convert {file} into unprocessed fits: {e}",
                             stacklevel=2,
                         )

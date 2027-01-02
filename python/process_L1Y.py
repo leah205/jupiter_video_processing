@@ -11,6 +11,7 @@ from astropy.io.fits.hdu.image import ImageHDU
 
 import python.cloud_pressure as cp
 import python.process_L1Y_helpers as hp
+from python.errors import FileProcessingError, PipelineError
 from python.logger import initialize_logger, logger
 
 
@@ -262,6 +263,7 @@ def process_L1Y(output_path, processing_mode="656HIA"):
         NH3_hdul2.writeto(output_path / "L2" / NH3_filename, overwrite=True)
         NH3_hdul.close()
     else:
+        raise
         logger.warning("Missing required filters to compute NH3 transmission map")
 
     # Write CH4 L2
@@ -374,8 +376,8 @@ def run_process_l1y_pipeline():
                 with log_warnings(logger, context=obskey):
                     process_L1Y(output_dir / obskey, processing_mode)
                 success_count += 1
-            except Exception as e:
-                logger.error(
+            except FileProcessingError as e:
+                logger.exception(
                     f"failed to convert {obskey} into unprocessed fits: {e}",
                     stacklevel=2,
                 )

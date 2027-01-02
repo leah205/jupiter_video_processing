@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 from python.convert_fits import run_generate_fits_pipeline
+from python.errors import FileProcessingError, PipelineError
 from python.logger import initialize_logger, logger
 from python.process_L1Y import run_process_l1y_pipeline
 
@@ -21,10 +22,18 @@ else:
 def run_pipeline():
     start = time.perf_counter()
     initialize_logger()
-    _ = subprocess.run([str(EXECUTABLE)], check=True)
+
+    result = subprocess.run([str(EXECUTABLE)], check=True)
+
+    if result.returncode != 0:
+        raise PipelineError(
+            f"Executable failed with exit code: {result.returncode} and error output: {result.stderr}"
+        )
+        logger.info("video processing failed, exiting pipeline")
+        return
 
     run_generate_fits_pipeline()
-    # run_process_l1y_pipeline()
+    run_process_l1y_pipeline()
     duration = time.perf_counter() - start
     logger.info("")
     logger.info(f"total duration of pipeline: {duration:.4f} seconds")
