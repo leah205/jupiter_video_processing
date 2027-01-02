@@ -16,6 +16,12 @@ png_data/
 __pycache__/
 pyrightconfig.json
 pyproject.toml
+vcpkg_installed/
+windows-toolchain.cmake
+results/
+build-windows/
+build-linux/
+config/
 # registax/
 
 # Python cache files
