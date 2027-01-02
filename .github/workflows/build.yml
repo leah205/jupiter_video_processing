@@ -37,9 +37,9 @@ jobs:
             platform: linux
             triplet: x64-linux
 
-          # - os: windows-latest
-          #   platform: windows
-          #   triplet: x64-windows-static
+          - os: windows-latest
+            platform: windows
+            triplet: x64-windows-static
 
     runs-on: ${{ matrix.os }}
 
@@ -312,7 +312,6 @@ jobs:
             echo "ERROR: FFmpeg backend does not appear to be linked into bin/linux/jupiter!" >&2
             exit 1
           fi
-
 
       - name: Package Windows
         if: matrix.platform == 'windows'
