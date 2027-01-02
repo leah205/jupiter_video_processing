@@ -32,10 +32,19 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+
+include(FetchContent)
+
+
 # Dependencies
 find_package(OpenCV REQUIRED)
 
 find_package(nlohmann_json 3.11.3 REQUIRED)
+
+
+
+
+
 
 if(WIN32)
     find_package(plog CONFIG REQUIRED)
@@ -52,7 +61,6 @@ endif()
 
 
 
-include(FetchContent)
 
 
 
